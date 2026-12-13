@@ -1,0 +1,721 @@
+class GameScene extends Phaser.Scene{
+    constructor(){
+        super("gamescene")
+    }
+
+    init(data){
+        this.startIndex = data && data.startIndex !== undefined ? data.startIndex : null;
+        this.explorer = !!(data && data.mode === 'explorer');       // the endless Explorer mode
+        this.perks = {};                                            // run perks picked so far (key -> level)
+    }
+
+    create(){
+        this.background = this.add.tileSprite(0,0, config.width, config.height, 'background').setDepth(-10);
+        this.background.setOrigin(0,0).setTileScale(2);
+        this.bgScale = 2;
+
+        this.middleground = this.add.tileSprite(0,0,config.width, config.height,"star-background").setDepth(-9);
+        this.middleground.setOrigin(0,0);
+
+        // a closer, bigger, faster star layer for depth
+        this.foreground = this.add.tileSprite(0,0,config.width, config.height,"star-background");
+        this.foreground.setOrigin(0,0).setScale(1.7).setAlpha(0.45);
+
+        // Explorer ignores the shop upgrades (nothing to max out): only the pilot's own traits count
+        this.stats = computeStats(SAVE.data.pilot, this.explorer ? {damage: 0, fire: 0, speed: 0, lives: 0, shield: 0, duration: 0} : SAVE.data.upgrades);
+
+        this.ship = this.physics.add.sprite(100, config.height/2, this.stats.shipTexture);
+        this.ship.play(this.stats.shipTexture + "_anim");
+        this.ship.setScale(settings.shipScale);
+        this.ship.setDepth(2);
+        this.ship.setCollideWorldBounds(true);
+        // the sprite is 200x57 but the visible hull is smaller: shrink the hit box (scaled with the ship)
+        this.ship.body.setSize(120, 30);
+        this.ship.body.setOffset(60, 14);
+
+        this.enemies = this.physics.add.group({runChildUpdate: true});
+        this.enemyBullets = this.physics.add.group();
+        this.projectiles = this.add.group();
+        this.boss = null;
+        this.cave = null;
+        this.backdrop = null;
+        this.countBonus = 0;
+        this.bulletMult = 1;
+        this.shotDelayMult = 1;
+        this.livesLostThisLevel = 0;
+        this.wallGraceUntil = 0;
+        this.chargeStart = null;
+        this.prevHeld = false;
+        this.inHyperdrive = false;
+        this.hyper = null;
+        this.speedMult = 1;
+        this.hpBonus = 0;
+
+        this.lives = this.stats.startLives;
+        this.score = 0;
+        this.invulnerable = false;
+        this.attackHoldUntil = 0;       // enemies stop shooting until this time (while you are dead / flying back in)
+        this.gameEnded = false;
+
+        this.beamSound = this.sound.add("beam-sound");
+        this.canonSound = this.sound.add("canon-sound");
+        this.coinSound = this.sound.add("coin-sound");
+        this.beepSound = this.sound.add("beep-sound");
+        this.hyperSound = this.sound.add("hyperdrive-sound");
+        this.chargeSound = this.sound.add("charge-sound");
+        this.chargeReadySound = this.sound.add("charge-ready-sound");
+        this.bigShotSound = this.sound.add("big-shot-sound");
+        this.hurtSound = this.sound.add("hurt-sound");
+        this.upgradeSound = this.sound.add("upgrade-sound");
+        this.mainSound  = this.sound.add("main_song");
+        this.mainSound.play({loop: true, volume: SAVE.data.musicVolume});
+        this.events.once('shutdown', () => this.mainSound.stop());
+
+        this.setupKeyboard();
+        this.setupHud();
+        this.powerups = new PowerUpManager(this);
+        this.powerups.shield = this.stats.startShield;
+        this.events.on('shopclosed', () => this.updateHud());
+        this.nextTap = 0;
+        this.nextAuto = 0;
+
+        // ?level=3 in the URL starts at that level (handy for testing)  [1 to 12]
+        var wanted = parseInt(new URLSearchParams(window.location.search).get('level'), 10);
+        var startIndex = this.startIndex !== null ? this.startIndex : Phaser.Math.Clamp((wanted || 1) - 1, 0, LEVELS.length - 1);
+        this.levels = this.explorer ? new ExplorerManager(this) : new LevelManager(this, startIndex);
+
+        //when player bullets hit the enemy
+        this.physics.add.overlap(this.projectiles, this.enemies, this.hitEnemy,
+            (beam, enemy) => enemy.x - enemy.displayWidth / 2 < config.width, this);
+        this.physics.add.overlap(this.ship, this.enemies, this.hurtPlayer, null, this);
+        this.physics.add.overlap(this.ship, this.enemyBullets, this.hitByBullet, null, this);
+    }
+
+    spawnEnemy(typeKey, x, y){
+        return new Enemy(this, x, y, typeKey);
+    }
+
+    spawnBoss(typeKey){
+        this.boss = this.spawnEnemy(typeKey || 'boss', config.width + 160, config.height/2);
+        this.bossBar = this.add.graphics().setDepth(11);
+    }
+
+    // one bullet aimed at the ship
+    fireEnemyBullet(x, y, speed){
+        speed *= this.bulletMult;
+        var angle = this.ship.active
+            ? Phaser.Math.Angle.Between(x, y, this.ship.x, this.ship.y)
+            : Math.PI;
+        this.launchBullet(x, y, angle, speed);
+    }
+
+    // a fan of bullets centered on the ship direction
+    fireSpread(x, y, count, speed){
+        speed *= this.bulletMult;
+        var center = this.ship.active
+            ? Phaser.Math.Angle.Between(x, y, this.ship.x, this.ship.y)
+            : Math.PI;
+        var step = Phaser.Math.DegToRad(16);
+        for(var i = 0; i < count; i++)
+            this.launchBullet(x, y, center + (i - (count - 1) / 2) * step, speed);
+    }
+
+    launchBullet(x, y, angle, speed, scale){
+        if(this.time.now < this.attackHoldUntil) return null;       // no shooting while you are respawning
+        var b = this.enemyBullets.create(x, y, 'enemy_bullet');
+        b.play('enemy_bullet_anim');
+        b.body.setCircle(5, 3, 3);
+        if(scale) b.setScale(scale);
+        b.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+        b.setDepth(2);
+        return b;
+    }
+
+    setupKeyboard(){
+        this.cursorKeys = this.input.keyboard.createCursorKeys();
+        this.wasd = this.input.keyboard.addKeys('W,A,S,D');
+        this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
+        this.input.keyboard.on('keydown-P', () => this.pauseGame());
+        this.input.keyboard.on('keydown-F', () => this.scale.toggleFullscreen());
+        this.setupTouch();
+        this.spacebar = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    }
+
+    pauseGame(){
+        if(this.gameEnded || this.scene.isPaused()) return;
+        this.scene.pause();
+        this.scene.launch('optionsscene', {parent: 'gamescene', mode: 'pause'});
+    }
+
+    // On-screen controls for phones/tablets (add ?touch=1 to the URL to try them on a computer).
+    // Drag anywhere on the left half to steer; hold the FIRE button on the right.
+    setupTouch(){
+        this.touch = {enabled: false, dx: 0, dy: 0, fire: false, stickId: null, fireId: null, origin: null};
+        if(!IS_TOUCH) return;
+        var t = this.touch;
+        t.enabled = true;
+
+        t.gfx = this.add.graphics().setDepth(30).setAlpha(0.5);
+        t.fireX = config.width - 90; t.fireY = config.height - 90;
+        t.fireLabel = this.add.bitmapText(t.fireX, t.fireY, "pixelFont", "FIRE", 16).setOrigin(0.5).setScale(2).setDepth(31).setAlpha(0.7);
+        // pause button: a clear box with the pause symbol (two bars) and a label, below the top bar
+        var b = t.pauseBtn = {x: config.width - 134, y: 34, w: 122, h: 46};
+        var pg = this.add.graphics().setDepth(31).setAlpha(0.85);
+        pg.fillStyle(0x000000, 0.6).fillRoundedRect(b.x, b.y, b.w, b.h, 10);
+        pg.lineStyle(3, 0xffffff, 1).strokeRoundedRect(b.x, b.y, b.w, b.h, 10);
+        pg.fillStyle(0xffffff, 1).fillRect(b.x + 14, b.y + 11, 7, 24).fillRect(b.x + 26, b.y + 11, 7, 24);
+        this.add.bitmapText(b.x + 44, b.y + b.h / 2, "pixelFont", "PAUSE", 16).setOrigin(0, 0.5).setScale(1.6).setDepth(32);
+        this.drawTouch();
+
+        this.input.on('pointerdown', (p) => {
+            var b = t.pauseBtn;   // generous tap area around the button
+            if(p.x >= b.x - 14 && p.y >= b.y - 8 && p.y <= b.y + b.h + 14) return this.pauseGame();
+            if(Phaser.Math.Distance.Between(p.x, p.y, t.fireX, t.fireY) < 90){ t.fire = true; t.fireId = p.id; }
+            else if(p.x < config.width * 0.55 && t.stickId === null){ t.stickId = p.id; t.origin = {x: p.x, y: p.y}; }
+            this.drawTouch(p);
+        });
+        this.input.on('pointermove', (p) => {
+            if(p.id !== t.stickId) return;
+            t.dx = Phaser.Math.Clamp((p.x - t.origin.x) / 50, -1, 1);
+            t.dy = Phaser.Math.Clamp((p.y - t.origin.y) / 50, -1, 1);
+            this.drawTouch(p);
+        });
+        var release = (p) => {
+            if(p.id === t.stickId){ t.stickId = null; t.dx = 0; t.dy = 0; }
+            if(p.id === t.fireId){ t.fireId = null; t.fire = false; }
+            this.drawTouch();
+        };
+        this.input.on('pointerup', release);
+        this.input.on('pointerupoutside', release);
+    }
+
+    drawTouch(p){
+        var t = this.touch, g = t.gfx;
+        g.clear();
+        g.lineStyle(4, 0xffffff, 1).strokeCircle(t.fireX, t.fireY, 60);
+        if(t.fire) g.fillStyle(0xf1c40f, 0.6).fillCircle(t.fireX, t.fireY, 60);
+        if(t.stickId !== null && t.origin){
+            g.lineStyle(4, 0xffffff, 1).strokeCircle(t.origin.x, t.origin.y, 50);
+            g.fillStyle(0xffffff, 0.8).fillCircle(t.origin.x + t.dx * 50, t.origin.y + t.dy * 50, 22);
+        }
+    }
+
+    setupHud(){
+        var bar = this.add.graphics();
+        bar.fillStyle(0x000000,1);
+        bar.fillRect(0, 0, config.width, 24);
+        bar.setDepth(10);
+
+        this.scoreLabel = this.add.bitmapText(10,5,"pixelFont", "SCORE " + zeroPad(0, 8), 16).setScale(1.5).setDepth(11);
+        this.coinIcon = this.add.sprite(232, 12, 'coin').setDepth(11);
+        this.coinIcon.play('coin_anim');
+        this.coinLabel = this.add.bitmapText(250, 5, "pixelFont", "", 16).setScale(1.5).setDepth(11);
+        this.levelLabel = this.add.bitmapText(config.width/2 + 50, 5, "pixelFont", "", 16)
+            .setScale(1.5).setOrigin(0.5, 0).setDepth(11);
+        this.livesLabel = this.add.bitmapText(config.width - 10, 5, "pixelFont", "", 16)
+            .setScale(1.5).setOrigin(1, 0).setDepth(11);
+        this.heartIcon = this.add.image(0, 12, 'heart_icon').setDepth(11);
+        this.shieldIcon = this.add.image(0, 12, 'shield_icon').setDepth(11);
+        this.shieldLabel = this.add.bitmapText(0, 5, "pixelFont", "", 16).setScale(1.5).setOrigin(1, 0).setDepth(11);
+        this.shownShield = -1;
+        if(this.explorer){
+            this.bestLabel = this.add.bitmapText(config.width/2 + 50, 28, "pixelFont", "BEST " + SAVE.data.explorer.best.toFixed(1) + " LY", 16)
+                .setOrigin(0.5, 0).setScale(1).setAlpha(0.75).setDepth(11);
+        }
+
+        // reminder for new players (the touch layout already has a pause button)
+        if(!(this.touch && this.touch.enabled)){
+            this.pauseHint = this.add.bitmapText(config.width - 10, config.height - 8, "pixelFont", "ESC OR P = PAUSE", 16)
+                .setOrigin(1, 1).setScale(1.2).setAlpha(0.6).setDepth(11);
+        }
+        this.updateHud();
+    }
+
+    updateHud(){
+        this.scoreLabel.text = "SCORE " + zeroPad(this.score, 8);
+        this.livesLabel.text = "LIVES " + this.lives;
+        // keep the heart just left of the text, whatever its width
+        this.heartIcon.x = this.livesLabel.x - this.livesLabel.displayWidth - 16;
+        this.updateShieldHud();
+        this.coinLabel.text = "ENERGY " + SAVE.data.coins;
+        if(this.levels && this.explorer) this.levelLabel.text = (this.distance || 0).toFixed(1) + " LY";
+        else if(this.levels) this.levelLabel.text = "STAGE " + (this.levels.def.stageIndex + 1) + "-" + (this.levels.def.levelInStage + 1);
+    }
+
+    // shield count sits just left of the heart: dim at 0, bright when you have some
+    updateShieldHud(){
+        var n = this.powerups ? this.powerups.shield : 0;
+        this.shownShield = n;
+        this.shieldLabel.text = "SHIELD " + n;
+        this.shieldLabel.x = this.heartIcon.x - 16;
+        this.shieldIcon.x = this.shieldLabel.x - this.shieldLabel.displayWidth - 14;
+        var a = n > 0 ? 1 : 0.4;
+        this.shieldLabel.setAlpha(a); this.shieldIcon.setAlpha(a);
+    }
+
+    hitEnemy(projectile, enemy){
+        if(projectile && projectile.pierce){          // a charged shot flies through, hurting each enemy once
+            if(projectile.hits.has(enemy)) return;
+            projectile.hits.add(enemy);
+        }
+        else if(projectile) projectile.destroy();
+        if(projectile && projectile.pierce) enemy.chargedKill = true;
+        if(enemy.takeDamage(this.stats.beamDamage * ((projectile && projectile.damageMult) || 1)))
+            this.killEnemy(enemy, true);
+        else
+            playSfx(this.hurtSound, 0.45, 0.12);
+    }
+
+    addScore(points){
+        this.score += points * (this.powerups.isActive('double') ? 2 : 1);
+        this.updateHud();
+    }
+
+    killEnemy(enemy, giveScore, noSplit){
+        var isBoss = enemy === this.boss;
+        new Explosion(this, enemy.x, enemy.y, isBoss ? 3 : 1);
+        playSfx(this.hurtSound, 0.6, 0.12);
+        this.cameras.main.shake(isBoss ? 700 : 90, isBoss ? 0.02 : (enemy.def.hp >= 3 ? 0.004 : 0.0015));
+
+        if(giveScore){
+            if(this.explorer && enemy.typeKey !== 'wormseg' && !isBoss) this.levels.track('kill', {type: enemy.typeKey, charged: !!enemy.chargedKill});
+            this.addScore(enemy.def.score);
+            if(!isBoss && !enemy.def.noLoot){
+                this.powerups.maybeDrop(enemy);
+                this.powerups.dropCoins(enemy);
+            }
+        }
+
+        if(enemy.typeKey === 'worm' && enemy.state){
+            enemy.state.segs.forEach((seg, i) => {
+                seg.doomed = true;
+                this.time.delayedCall(70 * (i + 1), () => { if(seg.active) this.killEnemy(seg, giveScore, true); });
+            });
+        }
+
+        if(enemy.def.pieces){
+            // 3 pieces: straight left, diagonal up-left, diagonal down-left, until they are off the screen
+            var dirs = [[-1, 0], [-1, -1], [-1, 1]], far = config.width + 400;
+            dirs.forEach((dv, i) => {
+                var piece = this.add.image(enemy.x, enemy.y, 'orange_piece_' + i).setScale(enemy.scaleX * 4).setDepth(3);
+                var dist = enemy.x + 400;
+                this.tweens.add({targets: piece, x: enemy.x + dv[0] * dist, y: enemy.y + dv[1] * dist,
+                    angle: (i === 0 ? -1 : (i === 1 ? -1 : 1)) * Phaser.Math.Between(180, 360),
+                    duration: 1700, ease: 'Sine.easeIn', onComplete: () => piece.destroy()});
+            });
+        }
+
+        if(enemy.def.splitInto && !noSplit){
+            var count = enemy.def.splitInto[1];
+            for(var i = 0; i < count; i++){
+                var mini = this.spawnEnemy(enemy.def.splitInto[0], enemy.x, enemy.y + (i % 2 ? 14 : -14));
+                if(enemy.def.scatter){      // rock pieces: keep drifting left, fly apart up and down
+                    mini.setVelocity(enemy.body.velocity.x * Phaser.Math.FloatBetween(0.8, 1.2), (i % 2 ? 1 : -1) * Phaser.Math.Between(50, 110));
+                }
+                else{
+                    mini.setVelocityY((i % 2 ? 1 : -1) * 140);
+                    mini.state = {dir: i % 2 ? 1 : -1, t: 0};
+                }
+            }
+        }
+
+        if(isBoss){
+            // the boss always drops a heart and a shield
+            for(var c = 0; c < 20 + 5 * this.levels.def.stageIndex; c++) this.powerups.spawnCoin(enemy.x + Phaser.Math.Between(-50, 50), enemy.y + Phaser.Math.Between(-70, 70));
+            this.powerups.spawn('heart', enemy.x, enemy.y - 30);
+            this.powerups.spawn('shield', enemy.x, enemy.y + 30);
+            this.boss = null;
+            this.bossBar.destroy();
+            // chain of explosions
+            for(var j = 1; j <= 5; j++){
+                this.time.delayedCall(j * 150, () => {
+                    new Explosion(this, enemy.x + Phaser.Math.Between(-60, 60), enemy.y + Phaser.Math.Between(-60, 60), 2);
+                });
+            }
+        }
+        enemy.destroy();
+    }
+
+    hurtPlayer(player, enemy){
+        // most enemies die when they ram the ship; the boss does not
+        if(enemy.def.contactDies !== false)
+            this.killEnemy(enemy, false, true);     // true: rammed things don't split into more enemies
+        this.damagePlayer();
+    }
+
+    hitByBullet(player, bullet){
+        bullet.destroy();
+        this.damagePlayer();
+    }
+
+    damagePlayer(){
+        if(this.invulnerable || this.gameEnded || !this.ship.active)
+            return;
+        if(this.explorer) this.levels.track('hit');
+        if(this.powerups.absorbHit())
+            return;
+
+        new Explosion(this, this.ship.x, this.ship.y);
+        playSfx(this.hurtSound, 0.8);
+        this.cameras.main.shake(300, 0.012);
+        this.ship.disableBody(true,true);
+        this.enemyBullets.clear(true, true);                 // nothing already in the air can hit you on the way back
+        this.attackHoldUntil = this.time.now + 4000;         // (shortened when the ship is back, see resetPlayer)
+
+        this.lives--;
+        this.livesLostThisLevel++;
+        this.updateHud();
+
+        if(this.lives <= 0){
+            this.gameOver();
+            return;
+        }
+
+        this.time.delayedCall(1000, this.resetPlayer, [], this);
+    }
+
+    drawBossBar(){
+        if(!this.boss) return;
+        var w = 300, x = config.width/2 - w/2, y = 32;
+        var frac = Phaser.Math.Clamp(this.boss.hp / this.boss.maxHp, 0, 1);
+        this.bossBar.clear();
+        this.bossBar.fillStyle(0x000000, 1).fillRect(x - 3, y - 3, w + 6, 16);
+        this.bossBar.fillStyle(0xe74c3c, 1).fillRect(x, y, w * frac, 10);
+    }
+
+    // ---------- hyperdrive: light streaks, the ship shrinks into the distance, white flash, then the map ----------
+    startHyperdrive(done){
+        var W = config.width, H = config.height, D = 2000;
+        this.inHyperdrive = true;
+        this.invulnerable = true;
+        this.cancelCharge();
+        this.ship.body.setAcceleration(0, 0);
+        this.ship.body.setVelocity(0, 0);
+        this.powerups.group.clear(true, true);          // leftover pickups are left behind
+        playSfx(this.hyperSound, 0.8);
+
+        var dim = this.add.rectangle(0, 0, W, H, 0x000018, 0).setOrigin(0, 0).setDepth(8);
+        this.tweens.add({targets: dim, alpha: 0.6, duration: 900});
+        var gfx = this.add.graphics().setDepth(9);
+        var streaks = [];
+        for(var i = 0; i < 90; i++)
+            streaks.push({x: Math.random() * (W + 200), y: 30 + Math.random() * (H - 30), sp: 0.4 + Math.random() * 1.2,
+                          col: Phaser.Math.RND.pick([0xffffff, 0xffffff, 0x9be7ff, 0xc9a7ff])});
+        var label = this.add.bitmapText(W / 2, H * 0.16, "pixelFont", "HYPERDRIVE!", 16).setOrigin(0.5).setScale(3).setDepth(20).setTint(0x9be7ff);
+        this.tweens.add({targets: label, alpha: 0, duration: 1200, delay: 500});
+
+        this.hyper = {t: 0, D: D, gfx: gfx, dim: dim, streaks: streaks, label: label};
+
+        // the ship stays on the left and stretches forward as the world rushes past (right to left), then blasts off
+        var k = settings.shipScale;
+        this.tweens.add({targets: this.ship, x: 260, y: H / 2, angle: 0, scaleX: k * 2.2, scaleY: k * 0.8, duration: D - 350, ease: 'Quad.easeIn'});
+        this.tweens.add({targets: this.ship, x: W + 250, delay: D - 350, duration: 350, ease: 'Cubic.easeIn'});
+
+        // white-out at the end, then show the map
+        this.time.delayedCall(D - 250, () => {
+            var flash = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0, 0).setDepth(30);
+            this.tweens.add({targets: flash, alpha: 1, duration: 400, onComplete: () => {
+                this.endHyperdrive();
+                flash.destroy();
+                done();
+            }});
+        });
+    }
+
+    updateHyper(delta){
+        var h = this.hyper, dt = delta / 1000, W = config.width, H = config.height;
+        h.t += delta;
+        var p = Math.min(1, h.t / h.D);
+        var speed = 500 + 3800 * p * p;                       // px/s, streaks fly from the right edge to the left
+        h.gfx.clear();
+        h.streaks.forEach(st => {
+            st.x -= st.sp * speed * dt;
+            var len = (30 + 520 * p * p) * st.sp;
+            if(st.x + len < 0){ st.x = W + Math.random() * 200; st.y = 30 + Math.random() * (H - 30); }
+            h.gfx.lineStyle(1 + 2.5 * p * st.sp, st.col, 0.3 + 0.7 * Math.min(1, p * 1.4));
+            h.gfx.lineBetween(st.x, st.y, st.x + len, st.y);
+        });
+        this.background.tilePositionX += 30 * p * (2 / this.bgScale);
+    }
+
+    endHyperdrive(){
+        var h = this.hyper;
+        if(h){ h.gfx.destroy(); h.dim.destroy(); h.label.destroy(); }
+        this.hyper = null;
+        this.tweens.killTweensOf(this.ship);
+        this.ship.setScale(settings.shipScale).setPosition(100, config.height / 2).setAngle(0).setAlpha(1);
+        this.ship.body.setVelocity(0, 0);
+        this.inHyperdrive = false;
+        this.invulnerable = false;
+    }
+
+    // swap the backdrop (the tiles are 200x200: shown 3x bigger = 600 px, so they repeat exactly once per screen height)
+    setBackground(key){
+        var kids = !key || key === 'background';
+        this.background.setTexture(kids ? 'background' : key);
+        this.bgScale = kids ? 2 : 3;
+        this.background.setTileScale(this.bgScale);
+        this.background.clearTint();
+    }
+
+    perkLevel(key){ return this.perks[key] || 0; }
+
+    // the perk choice (Explorer), shown over the paused game
+    openPerks(choices, sector, missions, done){
+        this.events.once('perkclosed', done);
+        this.scene.pause();
+        this.scene.launch('perkscene', {parent: 'gamescene', choices: choices, sector: sector, missions: missions, have: this.perks});
+        this.scene.bringToTop('perkscene');
+    }
+
+    // the journey map, shown on top of the paused game
+    openMap(from, to, done){
+        this.events.once('mapclosed', done);
+        this.scene.pause();
+        this.scene.launch('mapscene', {mode: 'travel', parent: 'gamescene', from: from, to: to});
+        this.scene.bringToTop('mapscene');
+    }
+
+    openShop(done){
+        this.events.once('shopclosed', done);
+        this.scene.pause();
+        this.scene.launch('shopscene', {parent: 'gamescene'});
+    }
+
+    win(){
+        this.gameEnded = true;
+        this.scene.start("creditsscene", {score: this.score});
+    }
+
+    gameOver(){
+        this.gameEnded = true;
+        this.time.delayedCall(1500, () => {
+            this.scene.start("gameoverscene", {score: this.score, explorer: this.explorer ? this.levels.finish() : null});
+        });
+    }
+
+    randomY(){
+        return Phaser.Math.Between(40, config.height - 40);
+    }
+
+    resetPlayer(){
+        // respawn off-screen left, fly in, and stay invulnerable for a moment
+        var cave = this.cave && this.cave.active ? this.cave : null;
+        var startY = cave ? (cave.macroAt(100).top + cave.macroAt(100).bottom) / 2 : config.height/2;
+        this.ship.enableBody(true, 0, startY, true, true);
+        this.ship.setVelocity(0, 0);
+        this.ship.setAcceleration(0, 0);
+        this.ship.setAngle(0);
+        this.invulnerable = true;
+        this.ship.alpha = 0.5;
+
+        this.tweens.add({
+            targets: this.ship,
+            x: 100,
+            ease:'Power1',
+            duration: 1500,
+            onUpdate: () => {
+                // follow the middle of the tunnel while flying in
+                if(this.cave && this.cave.active){
+                    var g = this.cave.macroAt(this.ship.x);
+                    this.ship.y = (g.top + g.bottom) / 2;
+                }
+            },
+            onComplete: () => {
+                this.ship.alpha = 1;
+                this.invulnerable = false;
+                this.wallGraceUntil = this.time.now + 1200;
+                this.attackHoldUntil = this.time.now + 1500;     // a moment to get ready before the bosses and shooters start again
+            }
+        });
+    }
+
+    // rock hurts the ship, and stops beams and enemy bullets
+    caveCollisions(time){
+        var cave = this.cave;
+        if(!cave || !cave.active) return;
+
+        var b = this.ship.body;
+        if(this.ship.active && !this.invulnerable && time >= this.wallGraceUntil && cave.hitTest(b.left, b.right, b.top, b.bottom))
+            this.damagePlayer();
+
+        this.projectiles.getChildren().slice().forEach(beam => {
+            if(cave.solidAt(beam.x, beam.y)){ new Explosion(this, beam.x, beam.y, 0.4); beam.destroy(); }
+        });
+        this.enemyBullets.getChildren().slice().forEach(bl => {
+            if(cave.solidAt(bl.x, bl.y)){ new Explosion(this, bl.x, bl.y, 0.4); bl.destroy(); }
+        });
+    }
+
+    // Space-style flight: the engines add thrust, and the ship keeps drifting when you let go.
+    moveShip(){
+        var max = this.powerups.shipSpeed();
+        var k = this.cursorKeys, w = this.wasd, t = this.touch;
+        var ax = 0, ay = 0;
+
+        if(k.left.isDown || w.A.isDown) ax = -1;
+        else if(k.right.isDown || w.D.isDown) ax = 1;
+        if(k.up.isDown || w.W.isDown) ay = -1;
+        else if(k.down.isDown || w.S.isDown) ay = 1;
+        if(t.enabled && (t.dx || t.dy)){ ax = t.dx; ay = t.dy; }
+
+        var len = Math.hypot(ax, ay);
+        if(len > 1){ ax /= len; ay /= len; }              // no faster diagonally
+
+        var body = this.ship.body;
+        body.setMaxVelocity(max, max);
+        body.setDrag(max * settings.shipDragFactor, max * settings.shipDragFactor);
+        body.setAcceleration(ax * max * settings.shipAccelFactor, ay * max * settings.shipAccelFactor);
+
+        // bank into the turn
+        var tilt = Phaser.Math.Clamp(body.velocity.y / max, -1, 1) * 9;
+        this.ship.angle += (tilt - this.ship.angle) * 0.15;
+    }
+
+    // ms between auto-fired beams while holding SPACE (null = no auto-fire)
+    fireDelay(){
+        var d = this.stats.fireDelay;
+        if(this.powerups.isActive('rapid')) d = Math.min(d || Infinity, POWERUP_SETTINGS.rapidDelay);
+        return d;
+    }
+
+    // each extra level of the CHARGE CORE perk charges 20% faster
+    chargeMult(){ return 1 - 0.2 * Math.max(0, this.perkLevel('charge') - 1); }
+
+    // ---------- charge shot (like Mega Man) ----------
+    handleCharge(time, held, pressed){
+        var P = POWERUP_SETTINGS;
+        if(pressed){
+            this.tryShoot(time, true, false, true);          // a tap still shoots normally
+            this.chargeStart = time;
+            this.chargeLevel = 0;
+        }
+        if(this.chargeStart === null) return;
+
+        if(held){
+            var t = time - this.chargeStart;
+            var cm = this.chargeMult(), level = t >= P.chargeLevel2 * cm ? 2 : (t >= P.chargeLevel1 * cm ? 1 : 0);
+            if(t > 250){
+                if(!this.chargeFx){
+                    this.chargeFx = this.add.circle(0, 0, 8, 0x7fe0ff, 0.9).setDepth(3).setStrokeStyle(3, 0xffffff);
+                    playSfx(this.chargeSound, 0.35);
+                }
+                var grow = Math.min(t, P.chargeLevel2 * cm) / (P.chargeLevel2 * cm);
+                this.chargeFx.setPosition(this.ship.x + 78, this.ship.y);
+                this.chargeFx.setRadius(8 + grow * 26 + Math.sin(t / 60) * 2);
+                this.chargeFx.setFillStyle(level === 2 ? 0xffffff : (level === 1 ? 0xf7dc6f : 0x7fe0ff), 0.9);
+                this.ship.setTint(level === 2 && Math.floor(t / 80) % 2 ? 0xbfefff : 0xffffff);
+            }
+            if(level > this.chargeLevel){
+                this.chargeLevel = level;
+                playSfx(this.chargeReadySound, 0.5, 0, 1 + level * 0.25);
+            }
+        }
+        else if(this.prevHeld){                                // released
+            if(this.chargeLevel > 0) this.fireCharged(this.chargeLevel);
+            this.cancelCharge();
+        }
+    }
+
+    fireCharged(level){
+        var full = level === 2;
+        this.powerups.useShot('charge');                         // the pickup is good for 5 big shots
+        new Beam(this, 0, full ? 6 : 3, {scale: full ? 3.6 : 2.2, pierce: true, speed: full ? 560 : 500, range: 760});
+        playSfx(this.bigShotSound, full ? 0.8 : 0.55);
+        this.cameras.main.shake(full ? 220 : 120, full ? 0.006 : 0.003);
+        this.nextTap = this.time.now + 250;
+    }
+
+    cancelCharge(){
+        this.chargeStart = null;
+        this.chargeLevel = 0;
+        if(this.chargeFx){ this.chargeFx.destroy(); this.chargeFx = null; this.chargeSound.stop(); }
+        if(this.ship && this.ship.active) this.ship.clearTint();
+    }
+
+    // most beams allowed in flight at once
+    maxBeams(){
+        var n = this.stats.maxBeams;
+        if(this.powerups.isActive('triple')) n *= 3;
+        if(this.powerups.isActive('rapid')) n += 3;
+        return n;
+    }
+
+    // tapping or holding SPACE (or the FIRE button) calls this
+    tryShoot(time, tapped, held, noTouchAuto){
+        var fd = this.fireDelay();
+        var tapGap = Math.min(settings.beamCooldown, fd || Infinity);
+
+        var fire = (tapped && time >= this.nextTap) ||
+                   (held && fd && time >= this.nextAuto && time >= this.nextTap) ||
+                   (!noTouchAuto && this.touch.fire && time >= this.nextTap);
+        if(!fire || this.projectiles.countActive() >= this.maxBeams()) return;
+
+        if(this.powerups.isActive('triple')){
+            new Beam(this, -170, 0.6);
+            new Beam(this, 0);
+            new Beam(this, 170, 0.6);
+        }
+        else{
+            new Beam(this);
+        }
+
+        // two different shot sounds, random pitch, kept quiet so the music stays on top
+        if(Math.random() < 0.5) playSfx(this.beamSound, 0.22, 0.2);
+        else playSfx(this.canonSound, 0.3, 0.2);
+
+        this.nextTap = time + tapGap;
+        this.nextAuto = time + (fd || 0);
+    }
+
+    update(time, delta){
+        if(!this.gameEnded)
+            this.levels.update(delta);
+
+        this.enemyBullets.getChildren().forEach(b => {
+            if(b.x < -20 || b.x > config.width + 20 || b.y < -20 || b.y > config.height + 20)
+                b.destroy();
+            else if(b.sineBorn !== undefined)       // snake bullets (Star Cruiser): swing up and down as they fly
+                b.setVelocityY(Math.cos((time - b.sineBorn) / 260) * 170);
+        });
+
+        this.drawBossBar();
+        if(this.backdrop) this.backdrop.update(delta);
+        if(this.powerups.shield !== this.shownShield) this.updateShieldHud();
+        this.powerups.update(time, delta);
+        this.caveCollisions(time);
+
+        // the stars rush by faster when the ship flies forward
+        var push = this.ship.active ? this.ship.body.velocity.x * 0.004 : 0;
+        this.background.tilePositionX += (0.50 + push * 0.3) * (2 / this.bgScale);
+        this.middleground.tilePositionX += 0.02 + push * 0.1;
+        this.foreground.tilePositionX += 1.6 + push;
+
+        if(this.hyper) this.updateHyper(delta);
+
+        if(this.ship.active && !this.inHyperdrive){
+            // the respawn tween owns the ship's x while invulnerable
+            if(!this.invulnerable && !this.inHyperdrive)
+                this.moveShip();
+
+            var kbPressed = Phaser.Input.Keyboard.JustDown(this.spacebar);
+            var held = this.spacebar.isDown || (this.touch.enabled && this.touch.fire);
+            var pressed = kbPressed || (this.touch.enabled && this.touch.fire && !this.prevHeld);
+            if(this.powerups.isActive('charge')){
+                // CHARGE SHOT: tap = normal shot, hold = charge up, release = big shot
+                this.handleCharge(time, held, pressed);
+            }
+            else{
+                this.cancelCharge();
+                // holding space auto-fires with the fire-rate upgrade, Bin, or rapid fire
+                this.tryShoot(time, kbPressed, this.spacebar.isDown);
+            }
+            this.prevHeld = held;
+        }
+        else{
+            this.cancelCharge();
+        }
+
+        this.projectiles.getChildren().forEach(beam => beam.update());
+    }
+}

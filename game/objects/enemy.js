@@ -1,0 +1,281 @@
+class Enemy extends Phaser.Physics.Arcade.Sprite{
+    constructor(scene, x, y, typeKey){
+        var def = ENEMY_TYPES[typeKey];
+        super(scene, x, y, def.texture);
+        this.typeKey = typeKey;
+        this.def = def;
+        this.hp = def.hp + (def.hp > 1 && def.move !== 'boss' ? scene.hpBonus : 0);
+        this.maxHp = this.hp;
+        this.age = 0;
+        this.state = null;
+
+        scene.add.existing(this);
+        scene.enemies.add(this);          // adds the physics body (and resets velocity)
+        if(def.scale) this.setScale(def.scale);
+        if(def.randomFrame) this.setFrame(Phaser.Math.Between(0, def.frames - 1));       // a few rock shapes
+        else if(def.frame) this.play(def.texture + '_anim');
+        if(def.round)   // circular hit box centred on the picture
+            this.body.setCircle(def.body[0] / 2, (def.frame[0] - def.body[0]) / 2, (def.frame[1] - def.body[1]) / 2);
+        else
+            this.body.setSize(def.body[0], def.body[1]);
+        this.spin = def.spin ? def.spin * Phaser.Math.RND.sign() * Phaser.Math.FloatBetween(0.6, 1.4) : 0;
+        this.fireDelay = def.fireDelay ? def.fireDelay * scene.shotDelayMult : 0;
+        this.baseY = y;
+        this.speed = Phaser.Math.Between(def.speed[0], def.speed[1]) * scene.speedMult;
+        this.nextShot = this.fireDelay ? scene.time.now + this.fireDelay : 0;
+        this.setVelocityX(-this.speed);
+        this.setDepth(1);
+    }
+
+    // movement behaviors: each is called every frame as behavior(enemy, time, delta)
+    static get behaviors(){
+        return {
+            straight(e){ },
+
+            // wavy path
+            sine(e){
+                e.setVelocityY(Math.cos(e.age / 350) * 150);
+            },
+
+            // quick diagonal zig-zag
+            zigzag(e){
+                if(!e.state) e.state = {dir: Phaser.Math.RND.sign(), t: 0};
+                e.state.t += e.dt;
+                if(e.state.t > 550){ e.state.t = 0; e.state.dir *= -1; }
+                if(e.y < 50) e.state.dir = 1;
+                if(e.y > config.height - 50) e.state.dir = -1;
+                e.setVelocityY(e.state.dir * 190);
+            },
+
+            // drifts in, stops on the right side and shoots at the ship
+            stopAndShoot(e, time){
+                var stopX = config.width - 120;
+                if(e.x <= stopX){
+                    e.setVelocityX(0);
+                    e.setVelocityY(Math.sin(e.age / 700) * 60);
+                    if(time >= e.nextShot){
+                        e.nextShot = time + e.fireDelay;
+                        e.scene.fireEnemyBullet(e.x - 30, e.y, 260);
+                    }
+                }
+            },
+
+            // creeps forward, locks on to the ship, flashes, then dashes
+            charge(e, time){
+                if(!e.state) e.state = {phase: 'approach', t: 0};
+                var s = e.state;
+                s.t += e.dt;
+                if(s.phase === 'approach' && e.x < config.width - 220){
+                    s.phase = 'aim'; s.t = 0;
+                    e.setVelocity(0, 0);
+                }
+                else if(s.phase === 'aim'){
+                    e.setTint(Math.floor(s.t / 100) % 2 ? 0xffffff : 0xff8888);
+                    if(s.t > 700){
+                        e.clearTint();
+                        var ship = e.scene.ship;
+                        var tx = ship.active ? ship.x : 0, ty = ship.active ? ship.y : e.y;
+                        var v = new Phaser.Math.Vector2(tx - e.x, ty - e.y).normalize().scale(520);
+                        e.setVelocity(v.x, v.y);
+                        s.phase = 'dash';
+                    }
+                }
+            },
+
+            // cave worm: slithers along the middle of the tunnel; its body segments follow the path it took
+            worm(e){
+                var def = e.def, STEP = 3, lag = Math.ceil(def.spacing / STEP);
+                if(!e.state){
+                    var n = def.segments, hist = [];
+                    for(var i = n * lag + 2; i >= 0; i--) hist.push({x: e.x + i * STEP, y: e.y});   // start in a straight line
+                    e.state = {history: hist, segs: [], lag: lag};
+                    for(var s = 1; s <= n; s++){
+                        var seg = e.scene.spawnEnemy('wormseg', e.x + s * def.spacing, e.y);
+                        seg.leader = e; seg.index = s;
+                        e.state.segs.push(seg);
+                    }
+                    e.setDepth(1.1);
+                }
+                // aim for the middle of the tunnel (or the middle of the screen) with a slow wiggle
+                var top = 60, bottom = config.height - 40, cave = e.scene.cave;
+                if(cave && cave.active){ var g = cave.macroAt(e.x); top = g.top; bottom = g.bottom; }
+                var amp = Math.max(0, (bottom - top) / 2 - 70);
+                var target = (top + bottom) / 2 + Math.sin(e.age / 520) * amp;
+                e.setVelocityY(Phaser.Math.Clamp((target - e.y) * 5, -230, 230));
+
+                var h = e.state.history, last = h[h.length - 1];
+                if(Math.hypot(e.x - last.x, e.y - last.y) >= STEP){
+                    h.push({x: e.x, y: e.y});
+                    h.shift();
+                }
+            },
+
+            follow(e){
+                var L = e.leader;
+                if(!L || !L.active){ if(!e.doomed) e.destroy(); return; }   // doomed = about to explode with the head
+                var h = L.state.history;
+                var pos = h[Math.max(0, h.length - 1 - e.index * L.state.lag)];
+                e.setPosition(pos.x, pos.y);
+            },
+
+            // Star Cruiser: bobs like the other bosses, shoots from its 3 cannon tips and runs random bullet patterns
+            bossShip(e, time){
+                var def = e.def, scene = e.scene, stopX = config.width - 200;
+                if(e.x > stopX) return;
+                e.setVelocityX(0);
+                e.setVelocityY(Math.sin(e.age / 900) * (def.bob || 120));
+
+                var frac = e.hp / e.maxHp, phase = def.phases[def.phases.length - 1];
+                for(var i = 0; i < def.phases.length; i++){
+                    if(frac > def.phases[i].above){ phase = def.phases[i]; break; }
+                }
+
+                // the player just died: hold every attack (and push the timers back) until they are ready again
+                if(time < scene.attackHoldUntil){
+                    e.nextShot = Math.max(e.nextShot || 0, scene.attackHoldUntil + 500);
+                    if(e.nextPattern) e.nextPattern = Math.max(e.nextPattern, scene.attackHoldUntil + 1500);
+                    for(var k in (e.lastSpawn || {})) e.lastSpawn[k] = Math.max(e.lastSpawn[k], scene.attackHoldUntil);
+                    return;
+                }
+                var sc = e.scaleX, m = def.muzzles, bm = scene.bulletMult;
+                var at = o => [e.x + o[0] * sc, e.y + o[1] * sc];
+                var tilt = Phaser.Math.DegToRad(30);
+
+                if(!e.nextShot) e.nextShot = time + 800;
+                if(time >= e.nextShot){
+                    e.nextShot = time + phase.fire * scene.shotDelayMult;
+                    var p = at(m.top);    scene.launchBullet(p[0], p[1], Math.PI + tilt, phase.speed * bm);      // up-left
+                    p = at(m.bottom);     scene.launchBullet(p[0], p[1], Math.PI - tilt, phase.speed * bm);      // down-left
+                    p = at(m.mid);        scene.launchBullet(p[0], p[1], Math.PI, phase.speed * bm, 1.25);       // straight left, 25% bigger
+                }
+
+                if(!e.nextPattern) e.nextPattern = time + 2500;
+                if(time >= e.nextPattern){
+                    e.nextPattern = time + phase.every * scene.shotDelayMult;
+                    var kind = Phaser.Math.RND.pick(phase.patterns);
+                    Enemy.patterns[kind](e, phase, at(m.mid));
+                }
+
+                if(phase.spawn){
+                    e.lastSpawn = e.lastSpawn || {};
+                    var last = e.lastSpawn[phase.spawn.type] || time;
+                    e.lastSpawn[phase.spawn.type] = last;
+                    if(time - last >= phase.spawn.every){
+                        e.lastSpawn[phase.spawn.type] = time;
+                        scene.spawnEnemy(phase.spawn.type, e.x - e.displayWidth * 0.3,
+                            Phaser.Math.Clamp(e.y + Phaser.Math.Between(-80, 80), 70, config.height - 70));
+                    }
+                }
+            },
+
+            // boss: slides in, bobs up and down, and uses the attacks of its current phase (see ENEMY_TYPES)
+            boss(e, time){
+                var def = e.def, stopX = config.width - 170;
+                if(e.x > stopX) return;                       // still entering
+                e.setVelocityX(0);
+                e.setVelocityY(Math.sin(e.age / 900) * (def.bob || 130));
+
+                var frac = e.hp / e.maxHp, phase = def.phases[def.phases.length - 1];
+                for(var i = 0; i < def.phases.length; i++){
+                    if(frac > def.phases[i].above){ phase = def.phases[i]; break; }
+                }
+
+                var scene = e.scene, muzzleX = e.x - e.displayWidth * 0.35;
+                // the player just died: hold every attack (and push the timers back) until they are ready again
+                if(time < scene.attackHoldUntil){
+                    e.nextShot = Math.max(e.nextShot || 0, scene.attackHoldUntil + 500);
+                    if(e.nextPattern) e.nextPattern = Math.max(e.nextPattern, scene.attackHoldUntil + 1500);
+                    for(var k in (e.lastSpawn || {})) e.lastSpawn[k] = Math.max(e.lastSpawn[k], scene.attackHoldUntil);
+                    return;
+                }
+
+                if(time >= e.nextShot){
+                    e.nextShot = time + phase.fire * scene.shotDelayMult;
+                    if(phase.spread <= 1) scene.fireEnemyBullet(muzzleX, e.y, phase.speed);
+                    else scene.fireSpread(muzzleX, e.y, phase.spread, phase.speed);
+                }
+                if(phase.spawn){
+                    e.lastSpawn = e.lastSpawn || {};
+                    var last = e.lastSpawn[phase.spawn.type] || time;     // first one after a full delay
+                    e.lastSpawn[phase.spawn.type] = last;
+                    if(time - last >= phase.spawn.every){
+                        e.lastSpawn[phase.spawn.type] = time;
+                        scene.spawnEnemy(phase.spawn.type, e.x - e.displayWidth * 0.3,
+                            Phaser.Math.Clamp(e.y + Phaser.Math.Between(-80, 80), 70, config.height - 70));
+                    }
+                }
+            }
+        };
+    }
+
+    // Star Cruiser bullet patterns. Each gets (boss, phase, [muzzleX, muzzleY]).
+    static get patterns(){
+        return {
+            // a wall of bullets across the whole screen with a gap to fly through
+            wave(e, phase){
+                var sc = e.scene, step = 40, rows = Math.floor((config.height - 80) / step), gapAt = Phaser.Math.Between(1, rows - 4);
+                for(var r = 0; r < rows; r++){
+                    if(r >= gapAt && r < gapAt + 3) continue;             // 3 rows (about 140 px) stay open
+                    sc.launchBullet(e.x - 40, 60 + r * step, Math.PI, 210 * sc.bulletMult);
+                }
+            },
+            // rings that keep growing: 3 rings, each with more bullets, flying outward from the cannon
+            ring(e, phase, pos){
+                var sc = e.scene;
+                [10, 14, 18].forEach((count, k) => {
+                    sc.time.delayedCall(k * 450, () => {
+                        if(!e.active) return;
+                        var off = Phaser.Math.FloatBetween(0, Math.PI * 2);
+                        for(var i = 0; i < count; i++) sc.launchBullet(e.x - 60, e.y + 20, off + i * Math.PI * 2 / count, (150 + k * 20) * sc.bulletMult);
+                    });
+                });
+            },
+            // a snake of bullets: each one leaves with a different up-down speed, so together they draw a sine wave
+            sine(e, phase, pos){
+                var sc = e.scene, n = 16;
+                for(var i = 0; i < n; i++){
+                    sc.time.delayedCall(i * 110, () => {
+                        if(!e.active) return;
+                        var b = sc.launchBullet(e.x - 90, e.y + 30, Math.PI, 230 * sc.bulletMult);
+                        if(b) b.sineBorn = sc.time.now;
+                    });
+                }
+            }
+        };
+    }
+
+    update(time, delta){
+        this.age += delta;
+        this.dt = delta;
+        if(this.spin) this.angle += this.spin * delta / 1000;
+        var behavior = Enemy.behaviors[this.def.move];
+        if(behavior) behavior(this, time, delta);
+
+        var move = this.def.move;
+        if(move === 'boss' || move === 'follow') return;
+
+        // left the screen: just remove it, no penalty (a worm waits until its whole body has left)
+        var margin = move === 'worm' ? this.def.segments * this.def.spacing + 80 : this.displayWidth;
+        if(this.x < -margin){ this.destroy(); return; }
+
+        // inside a cave: stay in the tunnel (and turn around at the walls)
+        var cave = this.scene.cave;
+        if(cave && cave.active){
+            var hit = cave.clampInside(this, this.body.halfHeight);
+            if(hit && this.state && this.state.dir !== undefined) this.state.dir = -hit;
+        }
+        // bounced off the top/bottom bars
+        else if(this.y < 30 || this.y > config.height - 10)
+            this.y = Phaser.Math.Clamp(this.y, 30, config.height - 10);
+    }
+
+    // returns true if this hit killed the enemy
+    takeDamage(amount){
+        this.hp -= amount;
+        if(this.hp <= 0) return true;
+        // white flash to show the hit landed
+        this.setTintFill(0xffffff);
+        this.scene.time.delayedCall(80, () => { if(this.active) this.clearTint(); });
+        return false;
+    }
+}

@@ -1,0 +1,134 @@
+class TitleScene extends Phaser.Scene{
+    constructor(){
+        super("titlescene");
+    }
+
+    create(){
+        this.starting = false;          // scenes are reused: without this the buttons stopped working after coming back to the title
+        this.background = this.add.tileSprite(0,0, config.width, config.height, 'background');
+        this.background.setOrigin(0,0);
+        this.background.setScale(2);
+
+        this.otherbackground = this.add.tileSprite(0,0,config.width, config.height,"star-background");
+        this.otherbackground.setOrigin(0,0);
+
+        this.selectionSound = this.sound.add('selection_sound');
+        this.music = this.sound.add("title_song");
+        this.music.play({volume: SAVE.data.musicVolume});
+
+        this.createTitleMenu();
+
+        this.events.once('shutdown', () => this.music.stop());
+    }
+
+    createTitleMenu(){
+        this.add.image(config.width /2, config.height * 0.20, 'main-title').setScale(1.8);
+
+        var W = config.width, H = config.height, cx = W / 2;
+
+        // the three main buttons (stone style, see game/systems/ui.js)
+        var play = uiButton(this, cx, H * 0.49, 330, 72, "PLAY", () => this.startGame(), {sub: "THE JOURNEY TO EARTH 2.0", subScale: 0.85, textScale: 2.4, onHover: () => this.select(0)});
+        var ex   = uiButton(this, cx, H * 0.635, 330, 72, "EXPLORER MODE", () => this.startExplorer(), {sub: "ENDLESS  -  DISCOVER PLANETS", subScale: 0.85, textScale: 2.1, onHover: () => this.select(1)});
+        var opt  = uiButton(this, cx, H * 0.77, 330, 56, "OPTIONS", () => this.openOptions(), {textScale: 1.9, onHover: () => this.select(2)});
+        this.input.keyboard.on('keydown-E', () => this.startExplorer());
+        this.input.keyboard.on('keydown-O', () => this.openOptions());
+
+        // the collection of discovered planets: a stone button with a small ringed planet, bottom right
+        var plBtn = uiButton(this, W - 14 - 150, H - 14 - 24, 300, 48, "PLANETARIUM " + SAVE.data.explorer.planets.length, () => this.openPlanetarium(), {textScale: 1.4, textDx: 22});
+        var plIcon = this.add.image(plBtn.img.x - 112, plBtn.img.y - 2, 'planets', 3).setScale(0.5).setDepth(9);
+        this.tweens.add({targets: plIcon, y: plIcon.y - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
+        this.input.keyboard.on('keydown-L', () => this.openPlanetarium());
+
+        this.createFullscreenHint();
+
+        // Keyboard menu: UP / DOWN (or W / S) move between PLAY, EXPLORER and OPTIONS, ENTER / SPACE choose.
+        // (E, O and L still jump straight to Explorer, Options and the Planetarium.)
+        this.menu = [
+            {btn: play, obj: play.img, w: play.w, action: () => this.startGame()},
+            {btn: ex,   obj: ex.img,   w: ex.w,   action: () => this.startExplorer()},
+            {btn: opt,  obj: opt.img,  w: opt.w,  action: () => this.openOptions()}
+        ];
+        this.selected = 0;
+        this.leftArrow = this.add.bitmapText(0, 0, "pixelFont", ">", 16).setOrigin(0.5).setScale(3.5).setTint(0xf1c40f);
+        this.rightArrow = this.add.bitmapText(0, 0, "pixelFont", "<", 16).setOrigin(0.5).setScale(3.5).setTint(0xf1c40f);
+        this.select(0, true);
+        if(!IS_TOUCH)
+            this.add.bitmapText(cx, H * 0.865, "pixelFont", "UP / DOWN + ENTER      E = EXPLORER", 16).setOrigin(0.5, 0).setScale(1).setAlpha(0.6);
+
+        var kb = this.input.keyboard;
+        kb.on('keydown-UP',   () => this.select(this.selected - 1));
+        kb.on('keydown-W',    () => this.select(this.selected - 1));
+        kb.on('keydown-DOWN', () => this.select(this.selected + 1));
+        kb.on('keydown-S',    () => this.select(this.selected + 1));
+        kb.on('keydown-ENTER', () => this.menu[this.selected].action());
+        kb.on('keydown-SPACE', () => this.menu[this.selected].action());
+    }
+
+    // move the little arrows next to the chosen button and light it up
+    select(i, silent){
+        var n = (i + this.menu.length) % this.menu.length;
+        if(n === this.selected && this.arrowY !== undefined) return;
+        this.menu.forEach((m, k) => m.btn.setSelected(k === n));
+        this.selected = n;
+        var m = this.menu[n];
+        this.arrowLeftX = m.obj.x - m.w / 2 - 34;
+        this.arrowRightX = m.obj.x + m.w / 2 + 34;
+        this.arrowY = m.obj.y;
+        if(!silent) playSfx(this.selectionSound, 0.15, 0, 1.6);
+    }
+
+    // Fullscreen button where the browser allows it (computers, Android). iPads and iPhones only get
+    // fullscreen when launched from the home screen, so tell people how.
+    createFullscreenHint(){
+        var fs = this.scale.fullscreen;
+        if(fs.available && !IS_STANDALONE){
+            var btn = this.add.bitmapText(14, config.height - 14, "pixelFont", IS_TOUCH ? "FULLSCREEN" : "F = FULLSCREEN", 16)
+                .setOrigin(0, 1).setScale(1.5).setTint(0xf1c40f).setInteractive({useHandCursor: true});
+            btn.on('pointerup', () => this.scale.toggleFullscreen());
+            this.input.keyboard.on('keydown-F', () => this.scale.toggleFullscreen());
+        }
+        else if(IS_TOUCH && !IS_STANDALONE){
+            this.add.bitmapText(config.width/2, config.height - 14, "pixelFont",
+                "TIP: SHARE BUTTON, THEN ADD TO HOME SCREEN FOR FULLSCREEN", 16)
+                .setOrigin(0.5, 1).setScale(1.1).setTint(0xf1c40f);
+        }
+    }
+
+    openOptions(){
+        this.scene.pause();
+        this.scene.launch('optionsscene', {parent: 'titlescene', mode: 'menu'});
+    }
+
+    startGame(){
+        if(this.starting) return;
+        this.starting = true;
+        RUN_MODE = 'story';
+        playSfx(this.selectionSound);
+        this.scene.start("pilotscene");
+    }
+
+    startExplorer(){
+        if(this.starting) return;
+        this.starting = true;
+        RUN_MODE = 'explorer';
+        playSfx(this.selectionSound);
+        this.scene.start("pilotscene");
+    }
+
+    openPlanetarium(){
+        if(this.starting) return;
+        this.starting = true;
+        playSfx(this.selectionSound);
+        this.scene.start("planetariumscene", {back: 'titlescene'});
+    }
+
+    update(time){
+        if(this.arrowY !== undefined){                 // the arrows bob toward the selected button
+            var bob = Math.sin(time / 140) * 5;
+            this.leftArrow.setPosition(this.arrowLeftX + bob, this.arrowY);
+            this.rightArrow.setPosition(this.arrowRightX - bob, this.arrowY);
+        }
+        this.background.tilePositionX += 0.05;
+        this.otherbackground.tilePositionX += 0.02;
+    }
+}

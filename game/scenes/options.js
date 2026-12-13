@@ -1,0 +1,102 @@
+// Pause menu (in game) and Options (from the title): volume sliders, resume / back / quit.
+class OptionsScene extends Phaser.Scene{
+    constructor(){
+        super("optionsscene");
+    }
+
+    init(data){
+        this.parentKey = data.parent;
+        this.inGame = data.mode === 'pause';
+        this.selected = 0;
+    }
+
+    create(){
+        this.add.rectangle(0, 0, config.width, config.height, 0x000000, 0.8).setOrigin(0, 0);
+        this.add.bitmapText(config.width/2, 90, "pixelFont", this.inGame ? "PAUSED" : "OPTIONS", 16).setOrigin(0.5, 0).setScale(4);
+
+        // rows: sliders and buttons
+        this.rows = [
+            {type: 'slider', label: 'MUSIC VOLUME', key: 'musicVolume'},
+            {type: 'slider', label: 'SOUND FX VOLUME', key: 'sfxVolume'}
+        ];
+        if(this.inGame){
+            this.rows.unshift({type: 'button', label: 'RESUME', action: () => this.close()});
+            this.rows.push({type: 'button', label: 'QUIT TO TITLE', action: () => this.quit()});
+        }
+        else{
+            this.rows.push({type: 'button', label: 'BACK', action: () => this.close()});
+        }
+
+        this.gfx = this.add.graphics();
+        this.rowY = 190; this.rowH = 64;
+        this.labels = this.rows.map((row, i) =>
+            this.add.bitmapText(130, this.rowY + i * this.rowH + 20, "pixelFont", row.label, 16).setScale(1.8));
+
+        this.rows.forEach((row, i) => {
+            var y = this.rowY + i * this.rowH;
+            var zone = this.add.zone(100, y, config.width - 200, this.rowH - 8).setOrigin(0, 0).setInteractive({useHandCursor: true});
+            zone.on('pointermove', () => { if(this.selected !== i){ this.selected = i; this.render(); } });
+            zone.on('pointerdown', (pointer) => {
+                this.selected = i;
+                if(row.type === 'button') return row.action();
+                // click on the bar sets the value
+                var v = Phaser.Math.Clamp(Math.round((pointer.x - 440) / 24) / 10, 0, 1);
+                if(pointer.x >= 430) this.setVolume(row.key, v);
+            });
+        });
+
+        this.add.bitmapText(config.width/2, 560, "pixelFont",
+            IS_TOUCH ? "TAP THE BARS TO CHANGE THE VOLUME" : "UP/DOWN CHOOSE   LEFT/RIGHT CHANGE   ENTER SELECT   ESC BACK", 16).setOrigin(0.5, 0).setScale(1.1).setAlpha(0.7);
+
+        var kb = this.input.keyboard;
+        kb.on('keydown-UP',    () => { this.selected = (this.selected + this.rows.length - 1) % this.rows.length; this.render(); });
+        kb.on('keydown-DOWN',  () => { this.selected = (this.selected + 1) % this.rows.length; this.render(); });
+        kb.on('keydown-LEFT',  () => this.nudge(-0.1));
+        kb.on('keydown-RIGHT', () => this.nudge(0.1));
+        kb.on('keydown-ENTER', () => { var r = this.rows[this.selected]; if(r.type === 'button') r.action(); });
+        kb.on('keydown-ESC',   () => this.close());
+
+        this.testSound = this.sound.add('beam-sound');
+        this.render();
+    }
+
+    nudge(d){
+        var row = this.rows[this.selected];
+        if(row.type === 'slider') this.setVolume(row.key, SAVE.data[row.key] + d);
+    }
+
+    setVolume(key, v){
+        v = Math.round(Phaser.Math.Clamp(v, 0, 1) * 10) / 10;
+        SAVE.data[key] = v;
+        SAVE.write();
+        applyMusicVolume(this.sound);                       // music changes live
+        if(key === 'sfxVolume') playSfx(this.testSound, 0.3, 0.1);   // let them hear the new level
+        this.render();
+    }
+
+    render(){
+        this.gfx.clear();
+        this.rows.forEach((row, i) => {
+            var y = this.rowY + i * this.rowH, sel = i === this.selected;
+            this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(100, y, config.width - 200, this.rowH - 8, 8);
+            if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(100, y, config.width - 200, this.rowH - 8, 8);
+            this.labels[i].setTint(row.type === 'button' && sel ? 0xf1c40f : 0xffffff);
+            if(row.type !== 'slider') return;
+            var level = Math.round(SAVE.data[row.key] * 10);
+            for(var p = 0; p < 10; p++){
+                this.gfx.fillStyle(p < level ? 0xf1c40f : 0x000000, 1).fillRect(440 + p * 24, y + 14, 20, 28);
+                this.gfx.lineStyle(2, 0xffffff, 1).strokeRect(440 + p * 24, y + 14, 20, 28);
+            }
+        });
+    }
+
+    close(){
+        this.scene.stop();
+        this.scene.resume(this.parentKey);
+    }
+
+    quit(){
+        this.scene.stop(this.parentKey);
+        this.scene.start('titlescene');
+    }
+}

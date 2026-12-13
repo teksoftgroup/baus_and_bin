@@ -1,0 +1,46 @@
+# Baus & Bin
+
+A space shooter made with Phaser 3 (3.90). Pure client-side JavaScript, no build step.
+
+## Run it
+Browsers block audio and image loading from `file://`, so serve the folder:
+
+    python3 -m http.server 8000
+
+then open http://localhost:8000
+
+Controls: arrow keys or WASD to move, SPACE to shoot, ESC or P to pause (volume sliders are in the pause menu and under OPTIONS on the title). On phones/tablets drag the left half to steer and hold FIRE; add `?touch=1` to try that on a computer. See `PLAN.md` for the roadmap.
+
+## Play on an iPad / tablet
+1. On the computer, run `python3 -m http.server 8000` in this folder (leave it running).
+2. Find the computer's address: `ipconfig getifaddr en0` (Mac). The tablet must be on the same Wi-Fi.
+3. On the tablet open `http://<that address>:8000` (for example `http://192.168.1.23:8000`).
+4. For full screen: tap the Share button, then **Add to Home Screen**. The game then opens like an app, full screen and sideways.
+   (On Android tablets and computers there is a FULLSCREEN button on the title screen instead.)
+
+Touch controls: drag anywhere on the left half to steer, hold FIRE on the right, tap the PAUSE box to pause.
+The home screen icon and name come from `manifest.webmanifest` and `icon-*.png`.
+The game only needs the server while loading; to put it online later any static host (GitHub Pages, Netlify) works as is.
+
+## Explorer mode (endless)
+Pick EXPLORER MODE on the title screen (or press E). Fly as far as you can: distance in light years is the score, a boss waits every 10 LY, and unknown `?` planets drift by. Fly close to one until the ring fills to scan it and add it to the PLANETARIUM (title screen, or L). Shop upgrades do not apply in Explorer, only the pilot's own traits.
+- Run perks (pick 1 of 3 at the start of every sector, they last for the run): `game/config/perks.js` (the effects are in `applyPerk()` in explorer.js). Missions (3 per run, they pay energy): `game/systems/missions.js`.
+- Sector rules, boss list and speeds: `EXPLORER` and `ExplorerManager` in `game/systems/explorer.js`.
+- Planets are generated from a number (seed): name, rarity, colours, rings and moons in `game/systems/planetgen.js`. Only the seeds are saved.
+
+## Tips
+- Edit the credits (names, roles) in `game/config/credits.js`.
+- Start at any level (1 to 12): http://localhost:8000/?level=7   (the map also lets you start from any stage you already beat)
+- The journey is 5 stages of 3 levels, each ending in a boss: `STAGES` in `game/config/levels.js` (story text, difficulty per stage, map positions in `MAP_LAYOUT`).
+- Hold FIRE with the CHARGE SHOT pickup (cyan orb) for a big piercing shot. One pickup is good for 5 charged shots (`shots` in `POWERUPS`), not a timer. Charge timings: `chargeLevel1/2` in `game/config/powerupTypes.js`.
+- Bosses are table rows with `phases` in `game/config/enemyTypes.js`; kid art goes in `assets/sprites/boss_*.png` (same file names).
+- Add an enemy: `game/config/enemyTypes.js`. Add or tweak levels: `game/config/levels.js`.
+- Add a power-up: `game/config/powerupTypes.js` + its effect in `game/systems/powerups.js`.
+- Shop upgrades and pilot stats: `game/config/upgradeTypes.js`. Progress is saved in the browser (`localStorage`); clear it with `SAVE.reset()` in the dev console.
+- The cave level is `THE CAVE` in `game/config/levels.js` (`cave:` sets speed, length and how narrow it gets). Its generator is `game/systems/cave.js`.
+- Regenerate placeholder sprites: `node tools/make_sprites.mjs`
+- Feel tuning (ship size, thrust, drag, beam speed/range/cooldown) is in `settings` in `game/bootstrap.js`.
+
+## Backgrounds and buttons
+- `assets/images/Space_Background_0..9.png` are 200x200 tileable backdrops. Story levels use the `bgs` list of their stage (one per level, see `STAGES` in `game/config/levels.js`); Explorer picks a random one every sector. They are shown 3x bigger, so the tile repeats exactly once per screen height.
+- Buttons use the stone pixel style from `game/systems/ui.js` (`uiButton`, `uiPanel`); the textures are drawn in code.
