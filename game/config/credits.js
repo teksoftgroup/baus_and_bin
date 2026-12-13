@@ -2,7 +2,7 @@
 //   {title: 'TEXT'}  big title      {head: 'TEXT'}  gold heading      {text: 'TEXT'}  normal line
 //   {gap: 40}        empty space    {img: 'portrait_baus'}  a picture   {planet: 9}  a planet from planets.png
 var CREDITS = [
-  { title: "BAUS & BIN" },
+  { title: "BAUS & BINS" },
   { text: "THE JOURNEY TO EARTH 2.0" },
   { gap: 70 },
   { head: "STARRING" },
@@ -10,7 +10,7 @@ var CREDITS = [
   { text: "BAUS" },
   { gap: 20 },
   { img: "portrait_bin" },
-  { text: "BIN" },
+  { text: "BINS" },
   { gap: 60 },
   { head: "STORY" },
   { text: "THE LAST SCIENTISTS TO LEAVE EARTH" },
@@ -18,7 +18,7 @@ var CREDITS = [
   { text: "TO REACH THE NEW HOME OF HUMANITY" },
   { gap: 60 },
   { head: "GAME DESIGN" },
-  { text: "THE BAUS & BIN TEAM" },
+  { text: "THE BAUS & BINS TEAM" },
   { gap: 40 },
   { head: "ORIGINAL ART" },
   { text: "THE SHIPS, THE BIG GRUMP" },

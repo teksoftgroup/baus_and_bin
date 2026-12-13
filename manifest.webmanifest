@@ -1,7 +1,7 @@
 {
-    "name": "Baus & Bin",
-    "short_name": "Baus & Bin",
-    "description": "A space shooter with Baus and Bin",
+    "name": "Baus & Bins",
+    "short_name": "Baus & Bins",
+    "description": "A space shooter with Baus and Bins",
     "start_url": "./index.html",
     "display": "fullscreen",
     "orientation": "landscape",

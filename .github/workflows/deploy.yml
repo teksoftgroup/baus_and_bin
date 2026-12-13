@@ -1,0 +1,38 @@
+name: Deploy to Bluehost
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+# Never run two deploys at once.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Upload via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./
+          # The FTP account is restricted to the site's folder, so the root is the site root.
+          server-dir: ./
+          # Static site: upload the repo as-is, minus dev-only files.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            tools/**
+            PLAN.md
+            README.md
