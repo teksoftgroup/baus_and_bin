@@ -32,12 +32,13 @@ class MapScene extends Phaser.Scene{
     }
 
     create(){
+        centerMenu(this);
         this.openedAt = this.time.now;
         this.flySound = this.sound.add('mapfly-sound');
         if(this.mode === 'travel') this.cameras.main.fadeIn(700, 255, 255, 255);      // coming out of hyperdrive
-        this.add.tileSprite(0, 0, config.width, config.height, 'background').setOrigin(0, 0).setScale(2);
-        this.add.tileSprite(0, 0, config.width, config.height, 'star-background').setOrigin(0, 0).setAlpha(0.8);
-        this.add.rectangle(0, 0, config.width, config.height, 0x000000, 0.45).setOrigin(0, 0);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'background').setOrigin(0, 0).setScale(2);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'star-background').setOrigin(0, 0).setAlpha(0.8);
+        this.add.rectangle(0, 0, MENU_W, config.height, 0x000000, 0.45).setOrigin(0, 0);
 
         this.gfx = this.add.graphics();
         this.drawRegions();
@@ -197,8 +198,8 @@ class MapScene extends Phaser.Scene{
         this.input.on('pointerup', (p) => {
             if(this.leaving || this.busy || this.time.now - this.openedAt < 600) return;
             if(this.mode === 'start'){
-                if(this.left.img.visible && this.leftRect.contains(p.x, p.y)) return this.pickStage(-1);
-                if(this.right.img.visible && this.rightRect.contains(p.x, p.y)) return this.pickStage(1);
+                if(this.left.img.visible && this.leftRect.contains((p.x - MENU_X), p.y)) return this.pickStage(-1);
+                if(this.right.img.visible && this.rightRect.contains((p.x - MENU_X), p.y)) return this.pickStage(1);
             }
             this.go();
         });

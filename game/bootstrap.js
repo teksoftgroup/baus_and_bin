@@ -11,6 +11,14 @@ var settings = {
     maxLives: 5,
 };
 
+// touch steering feel
+var TOUCH = {
+    radius: 46,       // px the finger travels from centre to full speed (smaller = lighter touch)
+    deadzone: 0.08,   // ignore tiny finger wobble
+    follow: 30,       // how fast the ship catches up with the stick (higher = snappier)
+    brake: 24         // how fast it stops when you let go
+};
+
 function zeroPad(number, size){
     var stringNumber = String(number);
     while(stringNumber.length < (size || 2)){
@@ -20,13 +28,13 @@ function zeroPad(number, size){
 }
 
 var config = {
-    width: 800,
+    width: GAME_W,
     height: 600,
     backgroundColor: 0x000000,
     scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
-        width: 800,
+        width: GAME_W,
         height: 600
     },
     input: {activePointers: 3},

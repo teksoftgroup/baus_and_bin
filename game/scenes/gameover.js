@@ -16,7 +16,7 @@ class GameOverScene extends Phaser.Scene{
 
     // ----- the result screen of an Explorer run -----
     createExplorer(){
-        var W = config.width, H = config.height, r = this.explorer;
+        var W = MENU_W, H = config.height, r = this.explorer;
         this.add.bitmapText(W / 2, H * 0.08, "pixelFont", "RUN OVER", 16).setOrigin(0.5).setScale(3.5);
         this.add.bitmapText(W / 2, H * 0.20, "pixelFont", "YOU TRAVELED", 16).setOrigin(0.5).setScale(1.4);
         this.add.bitmapText(W / 2, H * 0.29, "pixelFont", r.ly.toFixed(1) + " LY", 16).setOrigin(0.5).setScale(6).setTint(0x7fe0ff);
@@ -63,36 +63,37 @@ class GameOverScene extends Phaser.Scene{
             this.input.keyboard.once('keydown-P', planets);
             this.input.keyboard.once('keydown-ESC', () => this.scene.start('titlescene'));
             this.input.on('pointerup', p => {
-                if(againRect.contains(p.x, p.y)) again();
-                else if(planetRect.contains(p.x, p.y)) planets();
+                if(againRect.contains((p.x - MENU_X), p.y)) again();
+                else if(planetRect.contains((p.x - MENU_X), p.y)) planets();
             });
         });
     }
 
     create(){
-        this.background = this.add.tileSprite(0,0, config.width, config.height, 'background');
+        centerMenu(this);
+        this.background = this.add.tileSprite(0,0, MENU_W, config.height, 'background');
         this.background.setOrigin(0,0);
         this.background.setScale(2);
         if(this.explorer) return this.createExplorer();
 
-        this.add.bitmapText(config.width/2, config.height * 0.32, "pixelFont", this.won ? "YOU WIN!" : "GAME OVER", 16)
+        this.add.bitmapText(MENU_W/2, config.height * 0.32, "pixelFont", this.won ? "YOU WIN!" : "GAME OVER", 16)
             .setOrigin(0.5).setScale(4);
-        this.add.bitmapText(config.width/2, config.height * 0.50, "pixelFont", "SCORE " + zeroPad(this.finalScore, 8), 16)
+        this.add.bitmapText(MENU_W/2, config.height * 0.50, "pixelFont", "SCORE " + zeroPad(this.finalScore, 8), 16)
             .setOrigin(0.5).setScale(2);
 
-        this.add.bitmapText(config.width/2, config.height * 0.58, "pixelFont",
+        this.add.bitmapText(MENU_W/2, config.height * 0.58, "pixelFont",
             this.newRecord ? "NEW HIGH SCORE!" : "HIGH SCORE " + zeroPad(SAVE.data.highScore, 8), 16)
             .setOrigin(0.5).setScale(1.6).setTint(this.newRecord ? 0xf1c40f : 0xffffff);
-        this.add.bitmapText(config.width/2, config.height * 0.64, "pixelFont", "ENERGY " + SAVE.data.coins + " - SPEND IT IN THE SHOP", 16)
+        this.add.bitmapText(MENU_W/2, config.height * 0.64, "pixelFont", "ENERGY " + SAVE.data.coins + " - SPEND IT IN THE SHOP", 16)
             .setOrigin(0.5).setScale(1.3);
 
         if(this.won){
-            STORY_END.forEach((line, i) => this.add.bitmapText(config.width/2, 70 + i * 26, "pixelFont", line, 16)
+            STORY_END.forEach((line, i) => this.add.bitmapText(MENU_W/2, 70 + i * 26, "pixelFont", line, 16)
                 .setOrigin(0.5).setScale(1.3).setTint(i === 0 ? 0xf1c40f : 0xffffff));
-            this.add.image(config.width/2 - 70, config.height * 0.9, 'portrait_baus').setScale(0.7);
-            this.add.image(config.width/2 + 70, config.height * 0.9, 'portrait_bin').setScale(0.7);
+            this.add.image(MENU_W/2 - 70, config.height * 0.9, 'portrait_baus').setScale(0.7);
+            this.add.image(MENU_W/2 + 70, config.height * 0.9, 'portrait_bin').setScale(0.7);
         }
-        var prompt = this.add.bitmapText(config.width/2, config.height * 0.76, "pixelFont", "PRESS SPACE OR CLICK TO CONTINUE", 16)
+        var prompt = this.add.bitmapText(MENU_W/2, config.height * 0.76, "pixelFont", "PRESS SPACE OR CLICK TO CONTINUE", 16)
             .setOrigin(0.5).setScale(1.5);
         this.tweens.add({targets: prompt, alpha: 0.2, duration: 600, yoyo: true, repeat: -1});
 

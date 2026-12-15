@@ -5,17 +5,18 @@ class StoryScene extends Phaser.Scene{
     }
 
     create(){
-        this.add.tileSprite(0, 0, config.width, config.height, 'background').setOrigin(0, 0).setScale(2);
-        this.add.tileSprite(0, 0, config.width, config.height, 'star-background').setOrigin(0, 0);
-        this.add.image(config.width - 130, 120, 'planets', 9).setScale(1.9).setAlpha(0.9);
+        centerMenu(this);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'background').setOrigin(0, 0).setScale(2);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'star-background').setOrigin(0, 0);
+        this.add.image(MENU_W - 130, 120, 'planets', 9).setScale(1.9).setAlpha(0.9);
         this.add.image(110, 520, 'planets', 0).setScale(1.3).setAlpha(0.9);
 
         this.lines = STORY_INTRO.map((text, i) =>
-            this.add.bitmapText(config.width / 2, 70 + i * 40, "pixelFont", text, 16).setOrigin(0.5, 0).setScale(i === 2 || i === 8 ? 2.2 : 1.5)
+            this.add.bitmapText(MENU_W / 2, 70 + i * 40, "pixelFont", text, 16).setOrigin(0.5, 0).setScale(i === 2 || i === 8 ? 2.2 : 1.5)
                 .setAlpha(0).setTint(i === 2 ? 0x7fffd4 : (i === 8 ? 0xf1c40f : 0xffffff)));
         this.add.image(330, 515, 'portrait_baus').setScale(1.1);
         this.add.image(470, 515, 'portrait_bin').setScale(1.1);
-        this.prompt = this.add.bitmapText(config.width / 2, 580, "pixelFont", IS_TOUCH ? "TAP TO CONTINUE" : "PRESS SPACE TO CONTINUE", 16)
+        this.prompt = this.add.bitmapText(MENU_W / 2, 580, "pixelFont", IS_TOUCH ? "TAP TO CONTINUE" : "PRESS SPACE TO CONTINUE", 16)
             .setOrigin(0.5, 1).setScale(1.2).setAlpha(0);
 
         // lines appear one by one

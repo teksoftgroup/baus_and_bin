@@ -171,13 +171,24 @@ class GameScene extends Phaser.Scene{
             var b = t.pauseBtn;   // generous tap area around the button
             if(p.x >= b.x - 14 && p.y >= b.y - 8 && p.y <= b.y + b.h + 14) return this.pauseGame();
             if(Phaser.Math.Distance.Between(p.x, p.y, t.fireX, t.fireY) < 90){ t.fire = true; t.fireId = p.id; }
-            else if(p.x < config.width * 0.55 && t.stickId === null){ t.stickId = p.id; t.origin = {x: p.x, y: p.y}; }
+            else if(p.x < config.width * 0.5 && t.stickId === null){ t.stickId = p.id; t.origin = {x: p.x, y: p.y}; }
             this.drawTouch(p);
         });
         this.input.on('pointermove', (p) => {
             if(p.id !== t.stickId) return;
-            t.dx = Phaser.Math.Clamp((p.x - t.origin.x) / 50, -1, 1);
-            t.dy = Phaser.Math.Clamp((p.y - t.origin.y) / 50, -1, 1);
+            // floating stick: if the finger runs past the ring, the ring follows it, so reversing is instant
+            var R = TOUCH.radius, ox = t.origin.x, oy = t.origin.y;
+            var dist = Phaser.Math.Distance.Between(ox, oy, p.x, p.y);
+            if(dist > R){
+                var k = (dist - R) / dist;
+                t.origin.x += (p.x - ox) * k; t.origin.y += (p.y - oy) * k;
+            }
+            var rx = (p.x - t.origin.x) / R, ry = (p.y - t.origin.y) / R;
+            var m = Math.hypot(rx, ry);
+            // small dead zone, then a straight response up to full speed
+            var mag = m < TOUCH.deadzone ? 0 : Math.min(1, (m - TOUCH.deadzone) / (1 - TOUCH.deadzone));
+            t.dx = m ? rx / m * mag : 0;
+            t.dy = m ? ry / m * mag : 0;
             this.drawTouch(p);
         });
         var release = (p) => {
@@ -195,8 +206,8 @@ class GameScene extends Phaser.Scene{
         g.lineStyle(4, 0xffffff, 1).strokeCircle(t.fireX, t.fireY, 60);
         if(t.fire) g.fillStyle(0xf1c40f, 0.6).fillCircle(t.fireX, t.fireY, 60);
         if(t.stickId !== null && t.origin){
-            g.lineStyle(4, 0xffffff, 1).strokeCircle(t.origin.x, t.origin.y, 50);
-            g.fillStyle(0xffffff, 0.8).fillCircle(t.origin.x + t.dx * 50, t.origin.y + t.dy * 50, 22);
+            g.lineStyle(4, 0xffffff, 1).strokeCircle(t.origin.x, t.origin.y, TOUCH.radius);
+            g.fillStyle(0xffffff, 0.8).fillCircle(t.origin.x + t.dx * TOUCH.radius, t.origin.y + t.dy * TOUCH.radius, 22);
         }
     }
 
@@ -557,15 +568,27 @@ class GameScene extends Phaser.Scene{
         else if(k.right.isDown || w.D.isDown) ax = 1;
         if(k.up.isDown || w.W.isDown) ay = -1;
         else if(k.down.isDown || w.S.isDown) ay = 1;
-        if(t.enabled && (t.dx || t.dy)){ ax = t.dx; ay = t.dy; }
-
-        var len = Math.hypot(ax, ay);
-        if(len > 1){ ax /= len; ay /= len; }              // no faster diagonally
-
         var body = this.ship.body;
         body.setMaxVelocity(max, max);
-        body.setDrag(max * settings.shipDragFactor, max * settings.shipDragFactor);
-        body.setAcceleration(ax * max * settings.shipAccelFactor, ay * max * settings.shipAccelFactor);
+
+        if(t.enabled && !ax && !ay){
+            // Touch: the ship follows the stick directly (no floaty drift). Velocity chases the stick quickly
+            // and stops almost at once when you let go.
+            var dt = Math.min(this.game.loop.delta, 50) / 1000;
+            var rate = (t.dx || t.dy) ? TOUCH.follow : TOUCH.brake;
+            var f = 1 - Math.exp(-rate * dt);
+            body.setAcceleration(0, 0);
+            body.setDrag(0, 0);
+            body.setVelocity(body.velocity.x + (t.dx * max - body.velocity.x) * f,
+                             body.velocity.y + (t.dy * max - body.velocity.y) * f);
+            if(!t.dx && !t.dy && Math.abs(body.velocity.x) + Math.abs(body.velocity.y) < 6) body.setVelocity(0, 0);
+        }
+        else{
+            var len = Math.hypot(ax, ay);
+            if(len > 1){ ax /= len; ay /= len; }              // no faster diagonally
+            body.setDrag(max * settings.shipDragFactor, max * settings.shipDragFactor);
+            body.setAcceleration(ax * max * settings.shipAccelFactor, ay * max * settings.shipAccelFactor);
+        }
 
         // bank into the turn
         var tilt = Phaser.Math.Clamp(body.velocity.y / max, -1, 1) * 9;

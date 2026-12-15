@@ -11,7 +11,8 @@ class CreditsScene extends Phaser.Scene{
     }
 
     create(){
-        var W = config.width, H = config.height;
+        centerMenu(this);
+        var W = MENU_W, H = config.height;
         this.bg = this.add.tileSprite(0, 0, W, H, 'background').setOrigin(0, 0).setScale(2);
         this.stars = this.add.tileSprite(0, 0, W, H, 'star-background').setOrigin(0, 0);
         this.stars2 = this.add.tileSprite(0, 0, W, H, 'star-background').setOrigin(0, 0).setScale(1.7).setAlpha(0.45);

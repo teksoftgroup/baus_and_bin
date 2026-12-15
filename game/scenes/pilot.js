@@ -5,20 +5,21 @@ class PilotScene extends Phaser.Scene{
     }
 
     create(){
+        centerMenu(this);
         this.picked = SAVE.data.pilot;
         this.starting = false;
 
-        this.add.tileSprite(0, 0, config.width, config.height, 'background').setOrigin(0, 0).setScale(2);
-        this.add.tileSprite(0, 0, config.width, config.height, 'star-background').setOrigin(0, 0);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'background').setOrigin(0, 0).setScale(2);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'star-background').setOrigin(0, 0);
 
-        this.add.bitmapText(config.width/2, 30, "pixelFont", "CHOOSE YOUR PILOT", 16).setOrigin(0.5, 0).setScale(3);
-        this.infoText = this.add.bitmapText(config.width/2, 80, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.4);
+        this.add.bitmapText(MENU_W/2, 30, "pixelFont", "CHOOSE YOUR PILOT", 16).setOrigin(0.5, 0).setScale(3);
+        this.infoText = this.add.bitmapText(MENU_W/2, 80, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.4);
 
         this.gfx = this.add.graphics();
         this.cards = {};
         var keys = Object.keys(PILOTS);
         keys.forEach((key, i) => {
-            var p = PILOTS[key], cx = config.width * (i === 0 ? 0.27 : 0.73), cy = 330;
+            var p = PILOTS[key], cx = MENU_W * (i === 0 ? 0.27 : 0.73), cy = 330;
             this.add.image(cx, cy - 120, p.portrait).setScale(2);
             this.add.bitmapText(cx, cy - 10, "pixelFont", p.name, 16).setOrigin(0.5, 0).setScale(2.4);
             this.add.sprite(cx, cy + 50, p.ship, 0).setScale(0.6);
@@ -33,8 +34,8 @@ class PilotScene extends Phaser.Scene{
         });
 
         uiButton(this, 80, 574, 124, 44, "BACK", () => this.back(), {textScale: 1.5});
-        uiButton(this, config.width/2 + 210, 574, 300, 44, IS_TOUCH ? "UPGRADE SHOP" : "U = UPGRADE SHOP", () => this.openShop(), {textScale: 1.3});
-        this.add.bitmapText(config.width/2 - 70, 562, "pixelFont", IS_TOUCH ? "TAP A PILOT TO START" : "LEFT/RIGHT + ENTER TO START", 16)
+        uiButton(this, MENU_W/2 + 210, 574, 300, 44, IS_TOUCH ? "UPGRADE SHOP" : "U = UPGRADE SHOP", () => this.openShop(), {textScale: 1.3});
+        this.add.bitmapText(MENU_W/2 - 70, 562, "pixelFont", IS_TOUCH ? "TAP A PILOT TO START" : "LEFT/RIGHT + ENTER TO START", 16)
             .setOrigin(0.5, 0).setScale(1.2);
 
         var kb = this.input.keyboard;

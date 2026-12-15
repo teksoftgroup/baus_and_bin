@@ -15,7 +15,8 @@ class PerkScene extends Phaser.Scene{
     }
 
     create(){
-        var W = config.width, H = config.height;
+        centerMenu(this);
+        var W = MENU_W, H = config.height;
         this.add.rectangle(0, 0, W, H, 0x000010, 0.82).setOrigin(0, 0);
         this.add.bitmapText(W / 2, 22, "pixelFont", "CHOOSE A PERK", 16).setOrigin(0.5, 0).setScale(3).setTint(0x7fe0ff);
         this.add.bitmapText(W / 2, 66, "pixelFont", "SECTOR " + (this.sector + 1) + "   PERKS LAST UNTIL THE RUN ENDS", 16).setOrigin(0.5, 0).setScale(1.1).setAlpha(0.85);
@@ -49,7 +50,7 @@ class PerkScene extends Phaser.Scene{
         this.openedAt = this.time.now;
         this.input.on('pointerup', p => {
             if(this.time.now - this.openedAt < 500) return;
-            for(var i = 0; i < this.rects.length; i++) if(this.rects[i].contains(p.x, p.y)) return this.pick(i);
+            for(var i = 0; i < this.rects.length; i++) if(this.rects[i].contains((p.x - MENU_X), p.y)) return this.pick(i);
         });
         var kb = this.input.keyboard;
         kb.on('keydown-ONE', () => this.pick(0));

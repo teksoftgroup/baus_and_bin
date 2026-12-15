@@ -12,34 +12,35 @@ class PlanetariumScene extends Phaser.Scene{
     }
 
     create(){
+        centerMenu(this);
         this.music = playLoadingMusic(this);
-        this.add.tileSprite(0, 0, config.width, config.height, 'background').setOrigin(0, 0).setScale(2);
-        this.add.tileSprite(0, 0, config.width, config.height, 'star-background').setOrigin(0, 0).setAlpha(0.8);
-        this.add.rectangle(0, 0, config.width, config.height, 0x000000, 0.35).setOrigin(0, 0);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'background').setOrigin(0, 0).setScale(2);
+        this.add.tileSprite(0, 0, MENU_W, config.height, 'star-background').setOrigin(0, 0).setAlpha(0.8);
+        this.add.rectangle(0, 0, MENU_W, config.height, 0x000000, 0.35).setOrigin(0, 0);
 
         var ex = SAVE.data.explorer;
         this.seeds = ex.planets.slice().reverse();            // newest first
         this.pages = Math.max(1, Math.ceil((this.seeds.length + 1) / this.perPage));
 
-        this.add.bitmapText(config.width / 2, 22, "pixelFont", "PLANETARIUM", 16).setOrigin(0.5, 0).setScale(3).setTint(0x7fe0ff);
-        this.add.bitmapText(config.width / 2, 68, "pixelFont",
+        this.add.bitmapText(MENU_W / 2, 22, "pixelFont", "PLANETARIUM", 16).setOrigin(0.5, 0).setScale(3).setTint(0x7fe0ff);
+        this.add.bitmapText(MENU_W / 2, 68, "pixelFont",
             this.seeds.length + " DISCOVERED     BEST " + ex.best.toFixed(1) + " LY     RUNS " + ex.runs, 16).setOrigin(0.5, 0).setScale(1.2);
 
         this.grid = this.add.container(0, 0);
-        this.pageLabel = this.add.bitmapText(config.width / 2, config.height - 26, "pixelFont", "", 16).setOrigin(0.5, 1).setScale(1.3);
-        this.leftArrow = uiButton(this, config.width / 2 - 110, config.height - 38, 64, 48, "<", null, {noInput: true, textScale: 2.2});
-        this.rightArrow = uiButton(this, config.width / 2 + 110, config.height - 38, 64, 48, ">", null, {noInput: true, textScale: 2.2});
+        this.pageLabel = this.add.bitmapText(MENU_W / 2, config.height - 26, "pixelFont", "", 16).setOrigin(0.5, 1).setScale(1.3);
+        this.leftArrow = uiButton(this, MENU_W / 2 - 110, config.height - 38, 64, 48, "<", null, {noInput: true, textScale: 2.2});
+        this.rightArrow = uiButton(this, MENU_W / 2 + 110, config.height - 38, 64, 48, ">", null, {noInput: true, textScale: 2.2});
         uiButton(this, 80, config.height - 40, 120, 44, "BACK", null, {noInput: true, textScale: 1.6});
 
         this.backRect = new Phaser.Geom.Rectangle(20, config.height - 62, 120, 44);
-        this.leftRect = new Phaser.Geom.Rectangle(config.width / 2 - 160, config.height - 70, 100, 60);
-        this.rightRect = new Phaser.Geom.Rectangle(config.width / 2 + 60, config.height - 70, 100, 60);
+        this.leftRect = new Phaser.Geom.Rectangle(MENU_W / 2 - 160, config.height - 70, 100, 60);
+        this.rightRect = new Phaser.Geom.Rectangle(MENU_W / 2 + 60, config.height - 70, 100, 60);
 
         // one scene-wide tap listener (works on touch screens)
         this.input.on('pointerup', p => {
-            if(this.backRect.contains(p.x, p.y)) this.close();
-            else if(this.leftRect.contains(p.x, p.y)) this.turn(-1);
-            else if(this.rightRect.contains(p.x, p.y)) this.turn(1);
+            if(this.backRect.contains((p.x - MENU_X), p.y)) this.close();
+            else if(this.leftRect.contains((p.x - MENU_X), p.y)) this.turn(-1);
+            else if(this.rightRect.contains((p.x - MENU_X), p.y)) this.turn(1);
         });
         var kb = this.input.keyboard;
         kb.on('keydown-LEFT', () => this.turn(-1));
@@ -60,7 +61,7 @@ class PlanetariumScene extends Phaser.Scene{
 
     render(){
         this.grid.removeAll(true);
-        var cols = 4, cw = 190, ch = 132, x0 = (config.width - cols * cw) / 2 + cw / 2, y0 = 108;
+        var cols = 4, cw = 190, ch = 132, x0 = (MENU_W - cols * cw) / 2 + cw / 2, y0 = 108;
         var start = this.page * this.perPage;
         for(var i = 0; i < this.perPage; i++){
             var idx = start + i, cx = x0 + (i % cols) * cw, cy = y0 + Math.floor(i / cols) * ch;
@@ -79,7 +80,7 @@ class PlanetariumScene extends Phaser.Scene{
             }
         }
         if(this.seeds.length === 0)
-            this.grid.add(this.add.bitmapText(config.width / 2, 300, "pixelFont", "NO PLANETS YET. TRY EXPLORER MODE AND\nFLY CLOSE TO EACH ? PLANET TO SCAN IT!", 16)
+            this.grid.add(this.add.bitmapText(MENU_W / 2, 300, "pixelFont", "NO PLANETS YET. TRY EXPLORER MODE AND\nFLY CLOSE TO EACH ? PLANET TO SCAN IT!", 16)
                 .setOrigin(0.5).setScale(1.4).setCenterAlign().setAlpha(0.9));
         this.pageLabel.text = "PAGE " + (this.page + 1) + " / " + this.pages;
         this.leftArrow.setVisible(this.page > 0);

@@ -7,3 +7,14 @@ var IS_STANDALONE = !!navigator.standalone ||
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
+
+// Play area: 600 tall, as wide as the screen is (4:3 up to ~19.5:9) so phones are filled edge to edge.
+// Menus were laid out for 800x600: they stay that size and are centred (see centerMenu).
+var MENU_W = 800;
+var GAME_W = (function(){
+    var a = Math.max(window.innerWidth, window.innerHeight) / Math.max(1, Math.min(window.innerWidth, window.innerHeight));
+    a = Math.min(Math.max(a, 4 / 3), 2.2);
+    return Math.round(600 * a / 2) * 2;
+})();
+var MENU_X = (GAME_W - MENU_W) / 2;
+function centerMenu(scene){ scene.cameras.main.setViewport(MENU_X, 0, MENU_W, 600); }

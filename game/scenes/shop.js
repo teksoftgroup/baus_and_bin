@@ -11,10 +11,11 @@ class ShopScene extends Phaser.Scene{
     }
 
     create(){
-        this.add.rectangle(0, 0, config.width, config.height, 0x000000, 0.95).setOrigin(0, 0);
-        this.add.bitmapText(config.width/2, 40, "pixelFont", "UPGRADE SHOP", 16).setOrigin(0.5, 0).setScale(3);
-        this.coinText = this.add.bitmapText(config.width/2, 100, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.8);
-        this.add.image(config.width/2 - 120, 112, 'coin', 0).setScale(1.5);
+        centerMenu(this);
+        this.add.rectangle(0, 0, MENU_W, config.height, 0x000000, 0.95).setOrigin(0, 0);
+        this.add.bitmapText(MENU_W/2, 40, "pixelFont", "UPGRADE SHOP", 16).setOrigin(0.5, 0).setScale(3);
+        this.coinText = this.add.bitmapText(MENU_W/2, 100, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.8);
+        this.add.image(MENU_W/2 - 120, 112, 'coin', 0).setScale(1.5);
 
         this.rowY = 160;
         this.rowH = 50;
@@ -25,16 +26,16 @@ class ShopScene extends Phaser.Scene{
             var y = this.rowY + i * this.rowH;
             var label = i < UPGRADES.length ? UPGRADES[i].name : "CONTINUE";
             this.names.push(this.add.bitmapText(110, y + 14, "pixelFont", label, 16).setScale(1.6));
-            this.costs.push(this.add.bitmapText(config.width - 110, y + 14, "pixelFont", "", 16).setScale(1.6).setOrigin(1, 0));
+            this.costs.push(this.add.bitmapText(MENU_W - 110, y + 14, "pixelFont", "", 16).setScale(1.6).setOrigin(1, 0));
 
-            var zone = this.add.zone(80, y, config.width - 160, this.rowH - 4).setOrigin(0, 0).setInteractive({useHandCursor: true});
+            var zone = this.add.zone(80, y, MENU_W - 160, this.rowH - 4).setOrigin(0, 0).setInteractive({useHandCursor: true});
             zone.on('pointerover', () => { });
             zone.on('pointerdown', ((idx) => () => { this.selected = idx; this.activate(); })(i));
             zone.on('pointermove', ((idx) => () => { if(this.selected !== idx){ this.selected = idx; this.render(); } })(i));
         }
-        this.descText = this.add.bitmapText(config.width/2, 500, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.4);
-        this.msgText = this.add.bitmapText(config.width/2, 535, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.6);
-        this.add.bitmapText(config.width/2, 570, "pixelFont", IS_TOUCH ? "TAP AN UPGRADE TO BUY IT  -  TAP CONTINUE TO GO ON" : "UP/DOWN CHOOSE   ENTER BUY   ESC CLOSE", 16).setOrigin(0.5, 0).setScale(1.1).setAlpha(0.7);
+        this.descText = this.add.bitmapText(MENU_W/2, 500, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.4);
+        this.msgText = this.add.bitmapText(MENU_W/2, 535, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.6);
+        this.add.bitmapText(MENU_W/2, 570, "pixelFont", IS_TOUCH ? "TAP AN UPGRADE TO BUY IT  -  TAP CONTINUE TO GO ON" : "UP/DOWN CHOOSE   ENTER BUY   ESC CLOSE", 16).setOrigin(0.5, 0).setScale(1.1).setAlpha(0.7);
 
         var kb = this.input.keyboard;
         kb.on('keydown-UP',    () => this.move(-1));
@@ -78,8 +79,8 @@ class ShopScene extends Phaser.Scene{
 
         for(var i = 0; i <= UPGRADES.length; i++){
             var y = this.rowY + i * this.rowH, sel = i === this.selected;
-            this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(80, y, config.width - 160, this.rowH - 6, 8);
-            if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(80, y, config.width - 160, this.rowH - 6, 8);
+            this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(80, y, MENU_W - 160, this.rowH - 6, 8);
+            if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(80, y, MENU_W - 160, this.rowH - 6, 8);
 
             if(i === UPGRADES.length){ this.costs[i].text = ""; this.names[i].setTint(0xf1c40f); continue; }
 

@@ -11,8 +11,9 @@ class OptionsScene extends Phaser.Scene{
     }
 
     create(){
-        this.add.rectangle(0, 0, config.width, config.height, 0x000000, 0.8).setOrigin(0, 0);
-        this.add.bitmapText(config.width/2, 90, "pixelFont", this.inGame ? "PAUSED" : "OPTIONS", 16).setOrigin(0.5, 0).setScale(4);
+        centerMenu(this);
+        this.add.rectangle(0, 0, MENU_W, config.height, 0x000000, 0.8).setOrigin(0, 0);
+        this.add.bitmapText(MENU_W/2, 90, "pixelFont", this.inGame ? "PAUSED" : "OPTIONS", 16).setOrigin(0.5, 0).setScale(4);
 
         // rows: sliders and buttons
         this.rows = [
@@ -34,18 +35,18 @@ class OptionsScene extends Phaser.Scene{
 
         this.rows.forEach((row, i) => {
             var y = this.rowY + i * this.rowH;
-            var zone = this.add.zone(100, y, config.width - 200, this.rowH - 8).setOrigin(0, 0).setInteractive({useHandCursor: true});
+            var zone = this.add.zone(100, y, MENU_W - 200, this.rowH - 8).setOrigin(0, 0).setInteractive({useHandCursor: true});
             zone.on('pointermove', () => { if(this.selected !== i){ this.selected = i; this.render(); } });
             zone.on('pointerdown', (pointer) => {
                 this.selected = i;
                 if(row.type === 'button') return row.action();
                 // click on the bar sets the value
-                var v = Phaser.Math.Clamp(Math.round((pointer.x - 440) / 24) / 10, 0, 1);
-                if(pointer.x >= 430) this.setVolume(row.key, v);
+                var v = Phaser.Math.Clamp(Math.round(((pointer.x - MENU_X) - 440) / 24) / 10, 0, 1);
+                if((pointer.x - MENU_X) >= 430) this.setVolume(row.key, v);
             });
         });
 
-        this.add.bitmapText(config.width/2, 560, "pixelFont",
+        this.add.bitmapText(MENU_W/2, 560, "pixelFont",
             IS_TOUCH ? "TAP THE BARS TO CHANGE THE VOLUME" : "UP/DOWN CHOOSE   LEFT/RIGHT CHANGE   ENTER SELECT   ESC BACK", 16).setOrigin(0.5, 0).setScale(1.1).setAlpha(0.7);
 
         var kb = this.input.keyboard;
@@ -78,8 +79,8 @@ class OptionsScene extends Phaser.Scene{
         this.gfx.clear();
         this.rows.forEach((row, i) => {
             var y = this.rowY + i * this.rowH, sel = i === this.selected;
-            this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(100, y, config.width - 200, this.rowH - 8, 8);
-            if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(100, y, config.width - 200, this.rowH - 8, 8);
+            this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
+            if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
             this.labels[i].setTint(row.type === 'button' && sel ? 0xf1c40f : 0xffffff);
             if(row.type !== 'slider') return;
             var level = Math.round(SAVE.data[row.key] * 10);

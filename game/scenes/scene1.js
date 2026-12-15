@@ -4,12 +4,13 @@ class TitleScene extends Phaser.Scene{
     }
 
     create(){
+        centerMenu(this);
         this.starting = false;          // scenes are reused: without this the buttons stopped working after coming back to the title
-        this.background = this.add.tileSprite(0,0, config.width, config.height, 'background');
+        this.background = this.add.tileSprite(0,0, MENU_W, config.height, 'background');
         this.background.setOrigin(0,0);
         this.background.setScale(2);
 
-        this.otherbackground = this.add.tileSprite(0,0,config.width, config.height,"star-background");
+        this.otherbackground = this.add.tileSprite(0,0,MENU_W, config.height,"star-background");
         this.otherbackground.setOrigin(0,0);
 
         this.selectionSound = this.sound.add('selection_sound');
@@ -22,9 +23,9 @@ class TitleScene extends Phaser.Scene{
     }
 
     createTitleMenu(){
-        this.add.image(config.width /2, config.height * 0.20, 'main-title').setScale(1.8);
+        this.add.image(MENU_W /2, config.height * 0.20, 'main-title').setScale(1.8);
 
-        var W = config.width, H = config.height, cx = W / 2;
+        var W = MENU_W, H = config.height, cx = W / 2;
 
         // the three main buttons (stone style, see game/systems/ui.js)
         var play = uiButton(this, cx, H * 0.49, 330, 72, "PLAY", () => this.startGame(), {sub: "THE JOURNEY TO EARTH 2.0", subScale: 0.85, textScale: 2.4, onHover: () => this.select(0)});
@@ -88,7 +89,7 @@ class TitleScene extends Phaser.Scene{
             this.input.keyboard.on('keydown-F', () => this.scale.toggleFullscreen());
         }
         else if(IS_TOUCH && !IS_STANDALONE){
-            this.add.bitmapText(config.width/2, config.height - 14, "pixelFont",
+            this.add.bitmapText(MENU_W/2, config.height - 14, "pixelFont",
                 "TIP: SHARE BUTTON, THEN ADD TO HOME SCREEN FOR FULLSCREEN", 16)
                 .setOrigin(0.5, 1).setScale(1.1).setTint(0xf1c40f);
         }
