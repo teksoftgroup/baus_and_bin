@@ -30,8 +30,13 @@ class Backdrop{
         this.scene = scene;
         this.level = level;
         this.planets = [];
-        // (the coloured nebula overlay is no longer used: the new backgrounds bring their own colours)
+        // story levels: a haze cloud in the stage colour drifting over the classic backdrop.
+        // (Explorer uses the random Space_Background pictures instead, which bring their own colours)
         this.nebula = null;
+        if(level.bg === 'background' && scene.textures.exists('nebula_' + level.stageIndex)){
+            this.nebula = scene.add.tileSprite(0, 0, config.width, config.height, 'nebula_' + level.stageIndex)
+                .setOrigin(0, 0).setTileScale(3).setAlpha(0.7).setDepth(-9.5);
+        }
 
         // Stage 1 only shows Earth. Later stages show a planet rarely: about one per level.
         this.randomPlanets = level.stageIndex > 0;
@@ -41,12 +46,17 @@ class Backdrop{
 
     addPlanet(frame, x, y, scale, speed, stopAt){
         var p = this.scene.add.image(x, y, 'planets', frame).setScale(scale).setDepth(-7).setAlpha(0.95);     // always behind ships, beams and enemies
+        if(this.nebula){
+            // story mode: look far away, washed out and bluish like it is seen through the haze
+            p.setAlpha(0.38).setTint(0x8fa0c8);
+        }
         p.vx = speed; p.stopAt = stopAt;
         this.planets.push(p);
     }
 
     update(delta){
         var dt = delta / 1000;
+        if(this.nebula) this.nebula.tilePositionX += delta * 0.012;
 
         this.nextPlanet -= delta;
         if(this.randomPlanets && this.nextPlanet <= 0){
@@ -64,6 +74,7 @@ class Backdrop{
     }
 
     destroy(){
+        if(this.nebula){ this.nebula.destroy(); this.nebula = null; }
         this.planets.forEach(p => p.destroy());
         this.planets = [];
     }

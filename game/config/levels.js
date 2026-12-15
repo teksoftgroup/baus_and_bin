@@ -16,7 +16,7 @@
 //   speedMult/hpBonus : extra on top of the stage's difficulty
 //   cave     : makes a scrolling tunnel (see game/systems/cave.js)
 //   boss     : the boss to fight after the last wave (a key from ENEMY_TYPES)
-//   bg       : background picture (default: the stage's bgs, one per level). Keys are space_bg_0 to space_bg_9
+//   bg       : background picture (default: the classic 'background' with the stage's haze). Keys space_bg_0 to space_bg_9 are used by Explorer
 //   planet   : a big planet in the background {frame, x, y, scale, speed}  (speed < 0 moves left)
 function wave(at, type, count, pattern, options){
     return Object.assign({at: at, type: type, count: count, pattern: pattern || 'random'}, options);
@@ -95,6 +95,7 @@ var STAGES = [
                 waves: [
                     wave(2,  'asteroid_l', 2, 'random', {gap: 1800}),
                     wave(6,  'asteroid_m', 4, 'random', {gap: 700}),
+                    wave(10, 'mine',       2, 'random', {gap: 2000}),
                     wave(13, 'green',      3, 'line'),
                     wave(17, 'asteroid_l', 3, 'random', {gap: 1300}),
                     wave(24, 'asteroid_m', 5, 'column'),
@@ -108,6 +109,7 @@ var STAGES = [
                     wave(2,  'asteroid_m', 5, 'random', {gap: 600}),
                     wave(8,  'spinner',    3, 'random', {gap: 700}),
                     wave(14, 'asteroid_l', 3, 'random', {gap: 1100}),
+                    wave(11, 'mine',       3, 'random', {gap: 1500}),
                     wave(21, 'charger',    2, 'column'),
                     wave(24, 'orange',     2, 'line'),
                     wave(27, 'asteroid_l', 2, 'column'),
@@ -153,6 +155,7 @@ var STAGES = [
                 waves: [
                     wave(3,  'spinner', 3, 'random', {gap: 700}),
                     wave(10, 'worm',    2, 'random', {gap: 3500}),
+                    wave(15, 'mine',    2, 'random', {gap: 2500}),
                     wave(19, 'charger', 2, 'column'),
                     wave(23, 'orange',  2, 'random', {gap: 1500}),
                     wave(27, 'shooter', 2, 'column'),
@@ -272,7 +275,7 @@ STAGES.forEach(function(st, si){
         lv.bulletMult = st.bulletMult;
         lv.shotDelayMult = st.shotDelayMult;
         if(lv.tint === undefined) lv.tint = st.tint;
-        if(!lv.bg) lv.bg = st.bgs[li % st.bgs.length];        // each level of a stage has its own backdrop (see bgs)
+        if(!lv.bg) lv.bg = 'background';        // story levels: the classic backdrop + a haze in the stage colour (the random Space_Background pictures are for Explorer)
         LEVELS.push(lv);
     });
 });

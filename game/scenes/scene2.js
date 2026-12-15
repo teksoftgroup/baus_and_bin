@@ -7,6 +7,8 @@ class GameScene extends Phaser.Scene{
         this.startIndex = data && data.startIndex !== undefined ? data.startIndex : null;
         this.explorer = !!(data && data.mode === 'explorer');       // the endless Explorer mode
         this.perks = {};                                            // run perks picked so far (key -> level)
+        this.runKills = 0;                                          // enemies destroyed in this run
+        this.replayOnly = !!(data && data.replay);                  // replaying one cleared level from the map: back to the map afterwards
     }
 
     create(){
@@ -37,6 +39,8 @@ class GameScene extends Phaser.Scene{
         this.enemyBullets = this.physics.add.group();
         this.projectiles = this.add.group();
         this.boss = null;
+        this.laser = null;
+        this.suppressBlast = false;
         this.cave = null;
         this.backdrop = null;
         this.countBonus = 0;
@@ -284,11 +288,13 @@ class GameScene extends Phaser.Scene{
 
     killEnemy(enemy, giveScore, noSplit){
         var isBoss = enemy === this.boss;
+        if(enemy.def.mine && !this.suppressBlast) this.mineBlast(enemy);
         new Explosion(this, enemy.x, enemy.y, isBoss ? 3 : 1);
         playSfx(this.hurtSound, 0.6, 0.12);
         this.cameras.main.shake(isBoss ? 700 : 90, isBoss ? 0.02 : (enemy.def.hp >= 3 ? 0.004 : 0.0015));
 
         if(giveScore){
+            if(enemy.typeKey !== 'wormseg'){ SAVE.data.kills++; this.runKills++; }
             if(this.explorer && enemy.typeKey !== 'wormseg' && !isBoss) this.levels.track('kill', {type: enemy.typeKey, charged: !!enemy.chargedKill});
             this.addScore(enemy.def.score);
             if(!isBoss && !enemy.def.noLoot){
@@ -335,8 +341,13 @@ class GameScene extends Phaser.Scene{
             for(var c = 0; c < 20 + 5 * this.levels.def.stageIndex; c++) this.powerups.spawnCoin(enemy.x + Phaser.Math.Between(-50, 50), enemy.y + Phaser.Math.Between(-70, 70));
             this.powerups.spawn('heart', enemy.x, enemy.y - 30);
             this.powerups.spawn('shield', enemy.x, enemy.y + 30);
+            if(enemy.tailSegs) enemy.tailSegs.forEach((seg, i) => {         // the tail blows up bit by bit
+                var sx = seg.x, sy = seg.y;
+                this.time.delayedCall(60 + i * 70, () => new Explosion(this, sx, sy, 0.9));
+            });
             this.boss = null;
             this.bossBar.destroy();
+            this.clearHazards(enemy);
             // chain of explosions
             for(var j = 1; j <= 5; j++){
                 this.time.delayedCall(j * 150, () => {
@@ -345,6 +356,50 @@ class GameScene extends Phaser.Scene{
             }
         }
         enemy.destroy();
+    }
+
+    // after a boss dies nothing that can hurt the ship stays on the screen
+    clearHazards(except){
+        this.suppressBlast = true;                            // mines just vanish, no blast
+        this.enemyBullets.clear(true, true);
+        this.attackHoldUntil = this.time.now + 6000;          // no more bullets from anything still scheduled to shoot
+        this.enemies.getChildren().slice().forEach(e => {
+            if(e !== except && e.active) this.killEnemy(e, false, true);
+        });
+        this.suppressBlast = false;
+    }
+
+    // space mine blast: a visible ring, the ship inside it is hurt, nearby enemies are shoved away (but not hurt)
+    mineBlast(mine){
+        var R = MINE.radius, x = mine.x, y = mine.y;
+        var ring = this.add.graphics().setDepth(6);
+        var st = {r: 14, a: 0.9};
+        this.tweens.add({targets: st, r: R, a: 0, duration: 420, ease: 'Cubic.easeOut',
+            onUpdate: () => {
+                ring.clear();
+                ring.fillStyle(0xffb347, st.a * 0.35).fillCircle(x, y, st.r);
+                ring.lineStyle(5, 0xfff2b0, st.a).strokeCircle(x, y, st.r);
+                ring.lineStyle(2, 0xff5533, st.a).strokeCircle(x, y, st.r * 0.82);
+            },
+            onComplete: () => ring.destroy()});
+        new Explosion(this, x, y, 1.8);
+        playSfx(this.hurtSound, 0.8, 0.1, 0.7);
+        this.cameras.main.shake(260, 0.008);
+
+        this.enemies.getChildren().slice().forEach(e => {
+            if(e === mine || !e.active || e === this.boss) return;
+            var mv = e.def.move;
+            if(mv === 'boss' || mv === 'bossShip' || mv === 'follow' || mv === 'worm') return;    // too big / chained to something
+            var d = Phaser.Math.Distance.Between(x, y, e.x, e.y);
+            if(d > R) return;
+            var ang = d < 1 ? Math.random() * Math.PI * 2 : Math.atan2(e.y - y, e.x - x);
+            var dist = MINE.push * (1 - d / R) + 50;
+            var tx = e.x + Math.cos(ang) * dist, ty = Phaser.Math.Clamp(e.y + Math.sin(ang) * dist, 45, config.height - 20);
+            this.tweens.add({targets: e, x: tx, y: ty, duration: 320, ease: 'Cubic.easeOut'});
+        });
+
+        if(this.ship.active && Phaser.Math.Distance.Between(x, y, this.ship.x, this.ship.y) < R * 0.9)
+            this.damagePlayer();
     }
 
     hurtPlayer(player, enemy){
@@ -362,6 +417,7 @@ class GameScene extends Phaser.Scene{
     damagePlayer(){
         if(this.invulnerable || this.gameEnded || !this.ship.active)
             return;
+        if(this.levels && this.levels.state === 'clear') return;     // the level is won: nothing can hurt you any more
         if(this.explorer) this.levels.track('hit');
         if(this.powerups.absorbHit())
             return;
@@ -369,6 +425,7 @@ class GameScene extends Phaser.Scene{
         new Explosion(this, this.ship.x, this.ship.y);
         playSfx(this.hurtSound, 0.8);
         this.cameras.main.shake(300, 0.012);
+        this.stopLaser();
         this.ship.disableBody(true,true);
         this.enemyBullets.clear(true, true);                 // nothing already in the air can hit you on the way back
         this.attackHoldUntil = this.time.now + 4000;         // (shortened when the ship is back, see resetPlayer)
@@ -400,6 +457,7 @@ class GameScene extends Phaser.Scene{
         this.inHyperdrive = true;
         this.invulnerable = true;
         this.cancelCharge();
+        this.stopLaser();
         this.ship.body.setAcceleration(0, 0);
         this.ship.body.setVelocity(0, 0);
         this.powerups.group.clear(true, true);          // leftover pickups are left behind
@@ -454,19 +512,21 @@ class GameScene extends Phaser.Scene{
         if(h){ h.gfx.destroy(); h.dim.destroy(); h.label.destroy(); }
         this.hyper = null;
         this.tweens.killTweensOf(this.ship);
-        this.ship.setScale(settings.shipScale).setPosition(100, config.height / 2).setAngle(0).setAlpha(1);
+        // stay hidden (the next level shows the ship again) so the reset ship never flashes on screen
+        this.ship.setScale(settings.shipScale).setPosition(100, config.height / 2).setAngle(0).setAlpha(0);
         this.ship.body.setVelocity(0, 0);
         this.inHyperdrive = false;
         this.invulnerable = false;
     }
 
     // swap the backdrop (the tiles are 200x200: shown 3x bigger = 600 px, so they repeat exactly once per screen height)
-    setBackground(key){
+    setBackground(key, tint){
         var kids = !key || key === 'background';
         this.background.setTexture(kids ? 'background' : key);
         this.bgScale = kids ? 2 : 3;
         this.background.setTileScale(this.bgScale);
-        this.background.clearTint();
+        if(kids && tint !== undefined) this.background.setTint(tint);
+        else this.background.clearTint();
     }
 
     perkLevel(key){ return this.perks[key] || 0; }
@@ -495,11 +555,13 @@ class GameScene extends Phaser.Scene{
 
     win(){
         this.gameEnded = true;
+        SAVE.write();
         this.scene.start("creditsscene", {score: this.score});
     }
 
     gameOver(){
         this.gameEnded = true;
+        SAVE.write();
         this.time.delayedCall(1500, () => {
             this.scene.start("gameoverscene", {score: this.score, explorer: this.explorer ? this.levels.finish() : null});
         });
@@ -551,7 +613,7 @@ class GameScene extends Phaser.Scene{
             this.damagePlayer();
 
         this.projectiles.getChildren().slice().forEach(beam => {
-            if(cave.solidAt(beam.x, beam.y)){ new Explosion(this, beam.x, beam.y, 0.4); beam.destroy(); }
+            if(!beam.bounce && cave.solidAt(beam.x, beam.y)){ new Explosion(this, beam.x, beam.y, 0.4); beam.destroy(); }
         });
         this.enemyBullets.getChildren().slice().forEach(bl => {
             if(cave.solidAt(bl.x, bl.y)){ new Explosion(this, bl.x, bl.y, 0.4); bl.destroy(); }
@@ -659,7 +721,9 @@ class GameScene extends Phaser.Scene{
     // most beams allowed in flight at once
     maxBeams(){
         var n = this.stats.maxBeams;
-        if(this.powerups.isActive('triple')) n *= 3;
+        if(this.powerups.isActive('bounce')) n *= 3;
+        else if(this.powerups.isActive('triple')) n *= 3;
+        else if(this.powerups.isActive('twin')) n *= 2;
         if(this.powerups.isActive('rapid')) n += 3;
         return n;
     }
@@ -674,10 +738,19 @@ class GameScene extends Phaser.Scene{
                    (!noTouchAuto && this.touch.fire && time >= this.nextTap);
         if(!fire || this.projectiles.countActive() >= this.maxBeams()) return;
 
-        if(this.powerups.isActive('triple')){
+        if(this.powerups.isActive('bounce')){
+            new Beam(this, 0);
+            new Beam(this, -260, 1, {bounce: true, speed: 380});
+            new Beam(this, 260, 1, {bounce: true, speed: 380});
+        }
+        else if(this.powerups.isActive('triple')){
             new Beam(this, -170, 0.6);
             new Beam(this, 0);
             new Beam(this, 170, 0.6);
+        }
+        else if(this.powerups.isActive('twin')){
+            new Beam(this, 0, 1, {dy: -12});
+            new Beam(this, 0, 1, {dy: 12});
         }
         else{
             new Beam(this);
@@ -724,7 +797,13 @@ class GameScene extends Phaser.Scene{
             var kbPressed = Phaser.Input.Keyboard.JustDown(this.spacebar);
             var held = this.spacebar.isDown || (this.touch.enabled && this.touch.fire);
             var pressed = kbPressed || (this.touch.enabled && this.touch.fire && !this.prevHeld);
-            if(this.powerups.isActive('charge')){
+            if(this.laser){
+                this.updateLaser(time, delta);
+            }
+            else if(pressed && this.powerups.isActive('laser') && this.powerups.timed.laser.shots > 0){
+                this.startLaser(time);
+            }
+            else if(this.powerups.isActive('charge')){
                 // CHARGE SHOT: tap = normal shot, hold = charge up, release = big shot
                 this.handleCharge(time, held, pressed);
             }
@@ -737,8 +816,53 @@ class GameScene extends Phaser.Scene{
         }
         else{
             this.cancelCharge();
+            this.stopLaser();
         }
 
         this.projectiles.getChildren().forEach(beam => beam.update());
+    }
+
+    // ---------- big laser: one wide straight beam for 2 seconds, everything on its line takes damage ----------
+    startLaser(time){
+        var P = POWERUP_SETTINGS;
+        this.powerups.useShot('laser');
+        this.cancelCharge();
+        this.laser = {end: time + P.laserTime, nextTick: time, gfx: this.add.graphics().setDepth(3)};
+        this.cameras.main.shake(P.laserTime, P.laserShake);
+        playSfx(this.bigShotSound, 0.9);
+        this.nextTap = time + P.laserTime + 150;
+    }
+
+    stopLaser(){
+        if(!this.laser) return;
+        var cut = this.time.now < this.laser.end - 50;
+        this.laser.gfx.destroy();
+        this.laser = null;
+        if(cut) this.cameras.main.resetFX();    // stop the shake right away if the laser was cut short
+    }
+
+    updateLaser(time){
+        var L = this.laser, P = POWERUP_SETTINGS;
+        if(!this.ship.active || time >= L.end){ this.stopLaser(); return; }
+
+        var x0 = this.ship.x + 70, w = config.width - x0 + 40, h = P.laserWidth, y0 = this.ship.y - h / 2;
+        var flick = 0.85 + Math.random() * 0.3;
+        var g = L.gfx;
+        g.clear();
+        g.fillStyle(0xff5533, 0.35).fillRect(x0, y0 - 10 * flick, w, h + 20 * flick);
+        g.fillStyle(0xffd27f, 0.9).fillRect(x0, y0, w, h);
+        g.fillStyle(0xffffff, 1).fillRect(x0, y0 + h * 0.3, w, h * 0.4);
+        g.fillStyle(0xffffff, 0.9).fillCircle(x0, this.ship.y, 18 * flick);
+
+        if(time < L.nextTick) return;
+        L.nextTick = time + P.laserTick;
+        var rect = new Phaser.Geom.Rectangle(x0, y0, w, h);
+        this.enemyBullets.getChildren().slice().forEach(b => { if(rect.contains(b.x, b.y)) b.destroy(); });
+        this.enemies.getChildren().slice().forEach(e => {
+            if(!e.active || e.x > config.width + 10) return;
+            var b = e.body, r = new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
+            if(!Phaser.Geom.Intersects.RectangleToRectangle(rect, r)) return;
+            if(e.takeDamage(this.stats.beamDamage * P.laserDamage)){ e.chargedKill = true; this.killEnemy(e, true); }
+        });
     }
 }

@@ -18,6 +18,7 @@ class BootScene extends Phaser.Scene{
     }
 
     loadImages(){
+        this.load.image('gold_star', 'assets/images/gold_star.png');
         this.load.image('background', 'assets/images/background.png');
         this.load.image('star-background', 'assets/images/parallax-space-stars.png');
         this.load.image('play-button-yellow', 'assets/images/play-button-yellow.png');

@@ -57,7 +57,7 @@ class PilotScene extends Phaser.Scene{
         this.gfx.clear();
         var cx = this.cards[this.picked];
         this.gfx.lineStyle(4, 0xf1c40f, 1).strokeRoundedRect(cx - 170, 100, 340, 440, 14);
-        this.infoText.text = "ENERGY " + SAVE.data.coins + "    HIGH SCORE " + zeroPad(SAVE.data.highScore, 8);
+        this.infoText.text = "ENERGY " + SAVE.data.coins + "    HIGH SCORE " + zeroPad(SAVE.data.highScore, 8) + "    KILLS " + SAVE.data.kills;
     }
 
     // back to the title page

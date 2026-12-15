@@ -7,7 +7,7 @@ import {writeFileSync, mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
-const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'sprites');
+const OUT = process.env.SPRITE_OUT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'sprites');
 mkdirSync(OUT, {recursive: true});
 
 // ---------- tiny raster canvas ----------
@@ -100,6 +100,20 @@ function writePng(name, frames, fw, fh, drawFrame){
 
 // ---------- the sprites ----------
 
+// Space mine: dark spiked ball with a blinking light (2 frames). The game makes it glow when it is hit.
+writePng('mine.png', 2, 48, 48, (c, f) => {
+    const cx = 24, cy = 24, pts = [];
+    for(let i = 0; i < 16; i++){
+        const a = i * Math.PI / 8, r = i % 2 ? 15 : 22;
+        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    c.shape(polygon(pts), hex('#5d6d7e'), 2);
+    c.shape(circle(cx, cy, 14), hex('#34495e'), 2);
+    c.detail(circle(cx - 5, cy - 6, 3), hex('#85929e'));
+    c.shape(circle(cx, cy, 6), f ? hex('#ffe066') : hex('#e74c3c'), 2);
+    for(let i = 0; i < 16; i += 2){ const a = i * Math.PI / 8; c.detail(circle(cx + Math.cos(a) * 22, cy + Math.sin(a) * 22, 2), hex('#f1c40f')); }
+});
+
 // Spinner: spiky orange star ball, 4 frames rotating (12 spikes => 30deg period)
 writePng('spinner.png', 4, 48, 48, (c, f) => {
     const cx = 24, cy = 24, rot = f * (Math.PI / 12 / 2);
@@ -156,7 +170,7 @@ writePng('enemy_bullet.png', 2, 16, 16, (c, f) => {
 });
 
 // ---------- power-ups ----------
-// 8 pickups x 2 frames (frame 2 has a sparkle). Order must match `frame` in game/config/powerupTypes.js
+// 12 pickups x 2 frames (frame 2 has a sparkle). Order must match `frame` in game/config/powerupTypes.js
 const white = [255,255,255], black = [0,0,0];
 const orbs = [
     ['#3498db', c => {   // 0 shield
@@ -196,6 +210,19 @@ const orbs = [
         for(let a = 0; a < 8; a++){ const r = a * Math.PI / 4; c.detail(line(16 + Math.cos(r) * 7, 16 + Math.sin(r) * 7, 16 + Math.cos(r) * 11.5, 16 + Math.sin(r) * 11.5, 2), white); }
         c.shape(circle(16, 16, 6), white, 1);
         c.detail(circle(16, 16, 3), hex('#a2f1ff'));
+    }],
+    ['#16a085', c => {   // 9 double shot: two parallel beams
+        c.detail(line(7,12,25,12,3.2), white); c.detail(line(7,20,25,20,3.2), white);
+        c.detail(circle(25,12,2.2), white); c.detail(circle(25,20,2.2), white);
+    }],
+    ['#c0392b', c => {   // 10 big laser: one thick beam with a hot core
+        c.detail(rect(6,10.5,26,21.5), white);
+        c.detail(rect(6,13.5,26,18.5), hex('#f9e79f'));
+        c.detail(circle(6,16,5), white); c.detail(circle(6,16,2.6), hex('#f9e79f'));
+    }],
+    ['#2980b9', c => {   // 11 bounce beam: a zig-zag bolt
+        c.detail(line(6,22,12,10,3), white); c.detail(line(12,10,19,22,3), white); c.detail(line(19,22,26,10,3), white);
+        c.detail(circle(26,10,2.2), hex('#a9dfff'));
     }]
 ];
 writePng('powerups.png', orbs.length * 2, 32, 32, (c, f) => {

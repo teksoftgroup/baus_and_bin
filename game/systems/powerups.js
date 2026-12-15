@@ -41,9 +41,10 @@ class PowerUpManager{
         p.baseY = y;
         p.age = 0;
         p.play('pu_' + key);
-        p.body.setSize(28, 28);
+        p.setScale(POWERUP_SETTINGS.pickupScale);
+        p.body.setSize(32, 32);
         p.setVelocityX(-90);
-        p.setDepth(3);
+        p.setDepth(4);              // always drawn above the energy pellets
     }
 
     // ----- coins -----
@@ -54,7 +55,19 @@ class PowerUpManager{
             this.spawnCoin(enemy.x + i * 14, enemy.y + (i ? 10 : 0));
     }
 
+    // a spot for a pellet that isn't on top of a power-up
+    freeSpot(x, y){
+        for(var tries = 0; tries < 6; tries++){
+            var clash = this.group.getChildren().find(o => o.puKey !== 'coin' && Phaser.Math.Distance.Between(o.x, o.y, x, y) < 58);
+            if(!clash) break;
+            y += (y < clash.y ? -1 : 1) * 28;
+            x += 10;
+        }
+        return {x: x, y: Phaser.Math.Clamp(y, 40, config.height - 30)};
+    }
+
     spawnCoin(x, y){
+        var spot = this.freeSpot(x, y); x = spot.x; y = spot.y;
         var p = this.group.create(x, y, 'coin');
         p.puKey = 'coin';
         p.age = 0;
@@ -186,12 +199,13 @@ class PowerUpManager{
             else{
                 p.setVelocity(-this.driftSpeed, Math.cos(p.age / 300) * 30);
             }
+            if(p.puKey === 'coin') this.keepOffPowerups(p, delta);
             if(p.x < -30) p.destroy();
             else if(scene.cave && scene.cave.active) scene.cave.clampInside(p, 14);
         });
 
         // shield bubble follows the ship
-        var show = this.shield > 0 && ship.active;
+        var show = this.shield > 0 && ship.active && ship.alpha > 0;
         this.bubble.setVisible(show);
         if(show){
             this.bubble.setPosition(ship.x, ship.y);
@@ -232,6 +246,19 @@ class PowerUpManager{
             this.bars.fillStyle(0xf1c40f, 1).fillRect(x - 13, y + 17, 26 * (left / t.duration), 4);
             i++;
         }
+    }
+
+    // pellets that drift into a power-up are nudged away from it
+    keepOffPowerups(coin, delta){
+        this.group.getChildren().forEach(o => {
+            if(o.puKey === 'coin') return;
+            var dx = coin.x - o.x, dy = coin.y - o.y, d = Math.hypot(dx, dy);
+            if(d < 56){
+                var push = (56 - d) / 56 * 260 * delta / 1000;
+                if(d < 1){ dx = 0; dy = 1; d = 1; }
+                coin.x += dx / d * push; coin.y += dy / d * push;
+            }
+        });
     }
 
     // a line of help in the lower middle of the screen

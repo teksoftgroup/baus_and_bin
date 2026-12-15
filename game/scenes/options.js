@@ -8,6 +8,7 @@ class OptionsScene extends Phaser.Scene{
         this.parentKey = data.parent;
         this.inGame = data.mode === 'pause';
         this.selected = 0;
+        this.confirmReset = false;
     }
 
     create(){
@@ -22,9 +23,11 @@ class OptionsScene extends Phaser.Scene{
         ];
         if(this.inGame){
             this.rows.unshift({type: 'button', label: 'RESUME', action: () => this.close()});
+            this.rows.push({type: 'button', label: 'INSPECT ROCKET', action: () => this.openRocket()});
             this.rows.push({type: 'button', label: 'QUIT TO TITLE', action: () => this.quit()});
         }
         else{
+            this.rows.push({type: 'button', label: 'RESET PROGRESS', danger: true, action: () => this.askReset()});
             this.rows.push({type: 'button', label: 'BACK', action: () => this.close()});
         }
 
@@ -81,6 +84,7 @@ class OptionsScene extends Phaser.Scene{
             var y = this.rowY + i * this.rowH, sel = i === this.selected;
             this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
             if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
+            if(row.danger && (this.confirmReset || this.labels[i].text === 'PROGRESS ERASED')){ if(!sel && this.confirmReset){ this.confirmReset = false; this.labels[i].text = row.label; } else return; }
             this.labels[i].setTint(row.type === 'button' && sel ? 0xf1c40f : 0xffffff);
             if(row.type !== 'slider') return;
             var level = Math.round(SAVE.data[row.key] * 10);
@@ -91,12 +95,34 @@ class OptionsScene extends Phaser.Scene{
         });
     }
 
+    // two taps: the first asks, the second erases all upgrades, stars, energy and kills (volumes are kept)
+    askReset(){
+        var row = this.rows.find(r => r.danger), i = this.rows.indexOf(row);
+        if(!this.confirmReset){
+            this.confirmReset = true;
+            this.labels[i].text = 'SURE? TAP AGAIN TO ERASE ALL';
+            this.labels[i].setTint(0xff6666);
+            return;
+        }
+        SAVE.resetProgress();
+        this.confirmReset = false;
+        this.labels[i].text = 'PROGRESS ERASED';
+        this.render();
+        this.labels[i].setTint(0x58d68d);
+    }
+
+    openRocket(){
+        this.scene.pause();
+        this.scene.launch('rocketscene', {parent: 'optionsscene', game: this.parentKey});
+    }
+
     close(){
         this.scene.stop();
         this.scene.resume(this.parentKey);
     }
 
     quit(){
+        SAVE.write();
         this.scene.stop(this.parentKey);
         this.scene.start('titlescene');
     }

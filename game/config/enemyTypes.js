@@ -79,18 +79,26 @@ var ENEMY_TYPES = {
     // asteroids drift in from the right, spin, and break into smaller ones when shot (the small ones just vanish)
     asteroid_l: {
         texture: 'asteroid_l', file: 'asteroid_l.png', frame: [96, 96], frames: 2, randomFrame: true,
-        hp: 4, speed: [60, 110], move: 'straight', body: [80, 80], round: true, spin: 40,
+        hp: 2, speed: [60, 110], move: 'straight', body: [80, 80], round: true, spin: 40,
         score: 10, noLoot: true, splitInto: ['asteroid_m', 2], scatter: true
     },
     asteroid_m: {
         texture: 'asteroid_m', file: 'asteroid_m.png', frame: [56, 56], frames: 2, randomFrame: true,
-        hp: 2, speed: [80, 130], move: 'straight', body: [46, 46], round: true, spin: 70,
+        hp: 1, speed: [80, 130], move: 'straight', body: [46, 46], round: true, spin: 70,
         score: 10, noLoot: true, splitInto: ['asteroid_s', 2], scatter: true
     },
     asteroid_s: {
         texture: 'asteroid_s', file: 'asteroid_s.png', frame: [32, 32], frames: 2, randomFrame: true,
         hp: 1, speed: [100, 160], move: 'straight', body: [24, 24], round: true, spin: 110,
         score: 15
+    },
+
+    // space mine: harmless to shoot at... until you hit it. The first hit lights the fuse, it glows faster and faster,
+    // then it blows up: the ship inside the blast ring is hurt, nearby enemies are pushed away (not killed).
+    mine: {
+        texture: 'mine', file: 'mine.png', frame: [48, 48], frameRate: 2,
+        hp: 3, speed: [40, 70], move: 'mine', body: [34, 34], round: true, spin: 25,
+        score: 30, mine: true
     },
 
     // ---- bosses ----
@@ -135,6 +143,9 @@ var ENEMY_TYPES = {
         texture: 'boss_queen', image: 'sprites/boss_queen.png',
         hp: 80, speed: [120, 120], move: 'boss', body: [150, 150], scale: 0.9, bob: 150,
         score: 2000, contactDies: false,
+        stopFromRight: 300,       // she stops further left so her tail has room behind her (nobody can fly back there)
+        // a long wriggling tail made of pink balls (just for looks). anchor = where it joins the picture, from the centre
+        tail: {segments: 10, spacing: 22, anchor: [89, 30], size: [0.95, 0.35], wave: 30},
         phases: [
             {above: 0.66, fire: 1300, spread: 3, speed: 300},
             {above: 0.33, fire: 1200, spread: 5, speed: 310, spawn: {type: 'worm', every: 6500}},

@@ -42,5 +42,5 @@ Pick EXPLORER MODE on the title screen (or press E). Fly as far as you can: dist
 - Feel tuning (ship size, thrust, drag, beam speed/range/cooldown) is in `settings` in `game/bootstrap.js`.
 
 ## Backgrounds and buttons
-- `assets/images/Space_Background_0..9.png` are 200x200 tileable backdrops. Story levels use the `bgs` list of their stage (one per level, see `STAGES` in `game/config/levels.js`); Explorer picks a random one every sector. They are shown 3x bigger, so the tile repeats exactly once per screen height.
+- `assets/images/Space_Background_0..9.png` are 200x200 tileable backdrops. Only Explorer uses them (a random one every sector). Story levels use the classic `background.png`, tinted, with a drifting haze cloud in the stage colour (`nebula` in `STAGES`, see `game/systems/backdrop.js`). They are shown 3x bigger, so the tile repeats exactly once per screen height.
 - Buttons use the stone pixel style from `game/systems/ui.js` (`uiButton`, `uiPanel`); the textures are drawn in code.

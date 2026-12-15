@@ -4,7 +4,7 @@ var SAVE = {
     data: null,
 
     defaults(){
-        return {coins: 0, highScore: 0, pilot: 'baus', musicVolume: 0.6, sfxVolume: 0.8,
+        return {coins: 0, highScore: 0, kills: 0, pilot: 'baus', musicVolume: 0.6, sfxVolume: 0.8,
                 stagesUnlocked: 0,      // highest stage you can start from (0 = stage 1)
                 introSeen: false,
                 stars: {},              // level index -> 1..3 stars
@@ -20,6 +20,7 @@ var SAVE = {
             if(saved){
                 d.coins = saved.coins | 0;
                 d.highScore = saved.highScore | 0;
+                d.kills = Math.max(0, saved.kills | 0);
                 if(PILOTS[saved.pilot]) d.pilot = saved.pilot;
                 d.stagesUnlocked = Math.min(Math.max(saved.stagesUnlocked | 0, 0), STAGES.length - 1);
                 d.introSeen = !!saved.introSeen;
@@ -48,5 +49,26 @@ var SAVE = {
     reset(){
         this.data = this.defaults();
         this.write();
+    },
+
+    // start over from zero (upgrades, stars, energy, kills, Explorer discoveries); only the volume settings are kept
+    resetProgress(){
+        var keep = {musicVolume: this.data.musicVolume, sfxVolume: this.data.sfxVolume};
+        this.data = Object.assign(this.defaults(), keep);
+        this.write();
+    },
+
+    // the farthest level you may pick on the map: every level you cleared, plus the next one
+    // (and always the first level of the highest stage you unlocked)
+    maxPlayableLevel(){
+        var best = -1;
+        for(var k in this.data.stars) if(this.data.stars[k] > 0) best = Math.max(best, +k);
+        var frontier = Math.max(best + 1, STAGE_START[this.data.stagesUnlocked] || 0);
+        return Math.min(frontier, LEVELS.length - 1);
+    },
+
+    // the level "Continue" would play: the first one you have not cleared yet (the last one once the game is beaten)
+    nextLevel(){
+        return this.maxPlayableLevel();
     }
 };

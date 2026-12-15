@@ -11,7 +11,8 @@ class MapScene extends Phaser.Scene{
         this.parentKey = data.parent;
         this.from = data.from;               // level just cleared (travel mode)
         this.to = data.to;                   // next level index, or LEVELS.length when arriving at Earth 2.0
-        this.choice = SAVE.data.stagesUnlocked;      // stage to start from (start mode)
+        this.maxLevel = SAVE.maxPlayableLevel();     // farthest level you may pick (start mode)
+        this.choice = SAVE.nextLevel();              // level to play (start mode): the next one you haven't cleared
         this.busy = false;
         this.leaving = false;        // scenes are reused, so reset every visit
         this.ring = null;
@@ -28,7 +29,7 @@ class MapScene extends Phaser.Scene{
 
     // how many levels are behind the ship
     doneCount(){
-        return this.mode === 'start' ? STAGE_START[this.choice] : this.from + 1;
+        return this.mode === 'start' ? this.choice : this.from + 1;
     }
 
     create(){
@@ -111,7 +112,7 @@ class MapScene extends Phaser.Scene{
         LEVELS.forEach((lv, li) => {
             var p = MAP_LAYOUT.nodes[li], boss = !!lv.boss, cleared = li < done;
             var frame = boss ? 11 : lv.stage.planets[lv.levelInStage % lv.stage.planets.length];
-            var img = this.add.image(p.x, p.y, 'planets', frame).setScale(boss ? 0.68 : 0.52).setAlpha(cleared ? 1 : 0.7);
+            var img = this.add.image(p.x, p.y, 'planets', frame).setScale(boss ? 0.68 : 0.52).setAlpha(cleared || (SAVE.data.stars[li] || 0) > 0 ? 1 : 0.7);
             add(img);
             var stars = SAVE.data.stars[li] || 0;
             if(cleared && stars === 0) stars = 1;
@@ -126,7 +127,7 @@ class MapScene extends Phaser.Scene{
     // ---------- the ship that shows where you are ----------
     createShip(){
         var tex = PILOTS[SAVE.data.pilot].ship;
-        var p = this.pointAt(this.mode === 'start' ? STAGE_START[this.choice] : this.from + 1);
+        var p = this.pointAt(this.mode === 'start' ? this.choice : this.from + 1);
         this.ship = this.add.image(p.x, p.y - 36, tex, 0).setScale(0.4).setDepth(5);
         this.bob = this.tweens.add({targets: this.ship, y: '+=6', duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
         this.ring = this.add.circle(0, 0, 30).setStrokeStyle(3, 0xf1c40f).setDepth(4);
@@ -137,7 +138,7 @@ class MapScene extends Phaser.Scene{
     // the ring marks the planet you are about to play
     placeRing(){
         if(!this.ring) return;
-        var idx = this.mode === 'start' ? STAGE_START[this.choice] + 1 : (this.to + 1);
+        var idx = this.mode === 'start' ? this.choice + 1 : (this.to + 1);
         var p = this.pointAt(idx);
         this.ring.setPosition(p.x, p.y);
     }
@@ -198,6 +199,12 @@ class MapScene extends Phaser.Scene{
         this.input.on('pointerup', (p) => {
             if(this.leaving || this.busy || this.time.now - this.openedAt < 600) return;
             if(this.mode === 'start'){
+                // tapping a planet you may play selects it
+                var mx = p.x - MENU_X;
+                for(var li = 0; li <= this.maxLevel; li++){
+                    var np = MAP_LAYOUT.nodes[li];
+                    if(Math.hypot(mx - np.x, p.y - np.y) < 30){ if(li !== this.choice) return this.pickLevel(li); break; }
+                }
                 if(this.left.img.visible && this.leftRect.contains((p.x - MENU_X), p.y)) return this.pickStage(-1);
                 if(this.right.img.visible && this.rightRect.contains((p.x - MENU_X), p.y)) return this.pickStage(1);
             }
@@ -209,18 +216,21 @@ class MapScene extends Phaser.Scene{
     updatePanel(){
         var st, lv, story = "";
         var total = LEVELS.length;
-        var showArrows = this.mode === 'start' && SAVE.data.stagesUnlocked > 0;
-        var canLeft = showArrows && this.choice > 0, canRight = showArrows && this.choice < SAVE.data.stagesUnlocked;
+        var showArrows = this.mode === 'start' && this.maxLevel > 0;
+        var canLeft = showArrows && this.choice > 0, canRight = showArrows && this.choice < this.maxLevel;
         this.left.setVisible(canLeft); this.right.setVisible(canRight);
 
         if(this.mode === 'start'){
-            lv = LEVELS[STAGE_START[this.choice]]; st = lv.stage;
-            this.t1.text = "STAGE " + (this.choice + 1) + ": " + st.name;
+            lv = LEVELS[this.choice]; st = lv.stage;
+            var got = SAVE.data.stars[this.choice] || 0;
+            this.t1.text = "STAGE " + (lv.stageIndex + 1) + "-" + (lv.levelInStage + 1) + ": " + st.name;
             this.t2.text = lv.name;
-            story = st.story + "  EARTH 2.0 IS " + Math.round(LIGHT_YEARS * (LEVELS.length - STAGE_START[this.choice]) / LEVELS.length) + " LIGHT YEARS AWAY.";
-            this.btnUi.setLabel("START");
+            story = got
+                ? (got >= 3 ? "CLEARED WITH 3 STARS!  REPLAY IT JUST FOR FUN." : "CLEARED WITH " + got + " OF 3 STARS.  REPLAY IT WITHOUT LOSING A LIFE FOR 3 STARS!")
+                : (lv.levelInStage === 0 ? st.story : "THE JOURNEY CONTINUES...") + "  EARTH 2.0 IS " + Math.round(LIGHT_YEARS * (LEVELS.length - this.choice) / LEVELS.length) + " LIGHT YEARS AWAY.";
+            this.btnUi.setLabel(got ? "REPLAY" : "START");
             this.btnUi.setVisible(true);
-            this.hint.text = showArrows ? (IS_TOUCH ? "TAP < > TO PICK A STAGE" : "LEFT/RIGHT PICK A STAGE   ENTER START") : (IS_TOUCH ? "" : "PRESS ENTER");
+            this.hint.text = showArrows ? (IS_TOUCH ? "TAP < > OR A PLANET TO PICK A LEVEL" : "LEFT/RIGHT PICK A LEVEL   ENTER START") : (IS_TOUCH ? "" : "PRESS ENTER");
         }
         else{
             var cleared = LEVELS[this.from], arrived = this.to >= total;
@@ -247,12 +257,14 @@ class MapScene extends Phaser.Scene{
         if(this.mode === 'start') this.placeRing();
     }
 
-    pickStage(d){
-        if(this.mode !== 'start') return;
-        var c = Phaser.Math.Clamp(this.choice + d, 0, SAVE.data.stagesUnlocked);
+    pickStage(d){ this.pickLevel(this.choice + d); }
+
+    pickLevel(level){
+        if(this.mode !== 'start' || this.busy || this.leaving) return;
+        var c = Phaser.Math.Clamp(level, 0, this.maxLevel);
         if(c === this.choice) return;
         this.choice = c;
-        var p = this.pointAt(STAGE_START[c]);
+        var p = this.pointAt(c);
         // stop the hover while the ship moves, or the two animations fight over the height
         this.bob.stop(); this.tweens.killTweensOf(this.ship);
         this.tweens.add({targets: this.ship, x: p.x, y: p.y - 36, duration: 350, ease: 'Sine.easeInOut',
@@ -265,7 +277,8 @@ class MapScene extends Phaser.Scene{
         if(this.busy || this.leaving) return;
         this.leaving = true;
         if(this.mode === 'start'){
-            this.scene.start('gamescene', {startIndex: STAGE_START[this.choice]});
+            // a level you already cleared is replayed on its own (for the stars), then you come back here
+            this.scene.start('gamescene', {startIndex: this.choice, replay: (SAVE.data.stars[this.choice] || 0) > 0});
         }
         else{
             this.scene.stop();

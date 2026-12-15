@@ -17,4 +17,5 @@ var GAME_W = (function(){
     return Math.round(600 * a / 2) * 2;
 })();
 var MENU_X = (GAME_W - MENU_W) / 2;
-function centerMenu(scene){ scene.cameras.main.setViewport(MENU_X, 0, MENU_W, 600); }
+// the camera covers the whole canvas (opaque black, so a menu hides the game behind it) and shifts the 800 px layout to the middle
+function centerMenu(scene){ scene.cameras.main.setViewport(0, 0, GAME_W, 600).setScroll(-MENU_X, 0).setBackgroundColor(0x000000); }

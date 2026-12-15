@@ -86,6 +86,8 @@ class GameOverScene extends Phaser.Scene{
             .setOrigin(0.5).setScale(1.6).setTint(this.newRecord ? 0xf1c40f : 0xffffff);
         this.add.bitmapText(MENU_W/2, config.height * 0.64, "pixelFont", "ENERGY " + SAVE.data.coins + " - SPEND IT IN THE SHOP", 16)
             .setOrigin(0.5).setScale(1.3);
+        this.add.bitmapText(MENU_W/2, config.height * 0.69, "pixelFont", "ENEMIES DESTROYED " + SAVE.data.kills, 16)
+            .setOrigin(0.5).setScale(1.1).setAlpha(0.8);
 
         if(this.won){
             STORY_END.forEach((line, i) => this.add.bitmapText(MENU_W/2, 70 + i * 26, "pixelFont", line, 16)

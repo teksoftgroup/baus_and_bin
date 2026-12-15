@@ -16,8 +16,13 @@ var POWERUPS = {
     magnet: {frame: 5, name: 'MAGNET',      weight: 2, duration: 10000},
     double: {frame: 6, name: 'SCORE X2',    weight: 2, duration: 10000},
     speed:  {frame: 7, name: 'SPEED UP',    weight: 3, duration: 8000},
-    charge: {frame: 8, name: 'CHARGE SHOT', weight: 2, shots: 5, hint: 'HOLD FIRE TO CHARGE A BIG SHOT!  5 SHOTS'}
+    charge: {frame: 8, name: 'CHARGE SHOT', weight: 2, shots: 5, hint: 'HOLD FIRE TO CHARGE A BIG SHOT!  5 SHOTS'},
+    twin:   {frame: 9, name: 'DOUBLE SHOT', weight: 4, duration: 10000},
+    bounce: {frame: 11, name: 'BOUNCE BEAM', weight: 4, duration: 10000, hint: 'BLUE BEAMS BOUNCE OFF THE WALLS!'},
+    laser:  {frame: 10, name: 'BIG LASER',  weight: 1, shots: 1, hint: 'TAP FIRE FOR A 2 SECOND LASER!  ONE USE'}
 };
+
+var MINE = {fuse: 1300, radius: 115, push: 170};   // ms from the first hit to the blast, blast radius (px), how far enemies are shoved
 
 var POWERUP_SETTINGS = {
     dropChance: 0.12,       // per kill
@@ -29,5 +34,11 @@ var POWERUP_SETTINGS = {
     magnetRange: 420,
     bombBossDamage: 10,
     chargeLevel1: 600,      // ms of holding for a medium shot
-    chargeLevel2: 1300      // ms of holding for the giant shot
+    chargeLevel2: 1300,     // ms of holding for the giant shot
+    laserTime: 2000,        // ms the big laser stays on
+    laserWidth: 40,         // px tall
+    laserTick: 80,          // ms between laser damage ticks
+    laserDamage: 0.7,       // x beam damage per tick (about 25 ticks per laser)
+    laserShake: 0.012,
+    pickupScale: 1.4        // size of the pickups on screen (bigger = easier to grab)
 };

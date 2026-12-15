@@ -14,6 +14,7 @@ class LevelManager{
         this.nextWave = 0;
         this.pending = 0;          // enemies waiting on a spawn timer
         this.bossSpawned = false;
+        this.mineTimer = 0;
         this.state = 'intro';
 
         if(scene.cave) scene.cave.destroy();
@@ -29,8 +30,9 @@ class LevelManager{
         scene.bulletMult = this.def.bulletMult;
         scene.shotDelayMult = this.def.shotDelayMult;
         scene.livesLostThisLevel = 0;
+        if(scene.ship) scene.ship.setAlpha(1);
         if(scene.powerups) scene.powerups.driftSpeed = 90;
-        scene.setBackground(this.def.bg);
+        scene.setBackground(this.def.bg, this.def.tint);
         scene.updateHud();
 
         var d = this.def;
@@ -45,6 +47,15 @@ class LevelManager{
 
         while(this.nextWave < this.def.waves.length && this.def.waves[this.nextWave].at <= this.time)
             this.spawnWave(this.def.waves[this.nextWave++]);
+
+        // during a boss fight, space mines drift in from the right every few seconds
+        if(this.bossSpawned && scene.boss && scene.boss.x < config.width && scene.time.now >= scene.attackHoldUntil){
+            this.mineTimer = (this.mineTimer || 0) + delta;
+            if(this.mineTimer >= 7000){
+                this.mineTimer = 0;
+                scene.spawnEnemy('mine', config.width + 40, Phaser.Math.Between(110, config.height - 110));
+            }
+        }
 
         var wavesDone = this.nextWave >= this.def.waves.length && this.pending === 0 && (!scene.cave || scene.cave.finished);
         var fieldClear = scene.enemies.countActive() === 0;
@@ -116,17 +127,25 @@ class LevelManager{
         if(d.boss) SAVE.data.stagesUnlocked = Math.max(SAVE.data.stagesUnlocked, Math.min(d.stageIndex + 1, STAGES.length - 1));
         SAVE.write();
 
+        if(scene.replayOnly){          // replaying one cleared level: bonus banner, then back to the map
+            this.banner(title0(d), "BONUS +" + bonus, 2400, () => {
+                scene.gameEnded = true;
+                scene.scene.start('mapscene', {mode: 'start'});
+            }, stars);
+            return;
+        }
+
         var last = this.index >= LEVELS.length - 1;
         var title = last ? "FINAL BOSS DOWN!" : (d.boss ? "STAGE " + (d.stageIndex + 1) + " CLEAR!" : "LEVEL CLEAR");
         // 1) banner, 2) time to fly around and grab the pickups, 3) countdown, 4) hyperdrive, 5) the map
-        this.banner(title, "BONUS +" + bonus + "   " + "*".repeat(stars), 2400, () => {
+        this.banner(title, "BONUS +" + bonus, 2400, () => {
             var next = this.index + 1;
             var toMap = () => {
                 if(last) scene.openMap(this.index, LEVELS.length, () => scene.win());
                 else scene.openMap(this.index, next, () => scene.openShop(() => this.startLevel(next)));
             };
             this.collectPhase(toMap);
-        });
+        }, stars);
     }
 
     // the player keeps flying so nothing is missed; pickups drift slowly. Ends when all are taken (or after 8 s).
@@ -164,14 +183,24 @@ class LevelManager{
     }
 
     // big text in the middle of the screen that fades out, then calls done()
-    banner(title, subtitle, ms, done){
+    banner(title, subtitle, ms, done, stars){
         var scene = this.scene;
         var t = scene.add.bitmapText(config.width/2, config.height * 0.38, "pixelFont", title, 16)
             .setOrigin(0.5).setScale(4).setDepth(20);
         var s = scene.add.bitmapText(config.width/2, config.height * 0.50, "pixelFont", subtitle, 16)
             .setOrigin(0.5).setScale(2).setDepth(20);
-        scene.tweens.add({targets: [t, s], alpha: 0, delay: ms - 600, duration: 600,
-            onComplete: () => { t.destroy(); s.destroy(); }});
+        var fade = [t, s];
+        if(stars){
+            // gold star images, popping in one after another
+            for(var i = 0; i < stars; i++){
+                var star = scene.add.image(config.width/2 + (i - (stars - 1) / 2) * 56, config.height * 0.50 + 56, 'gold_star')
+                    .setDisplaySize(48, 48).setDepth(20).setAlpha(0);
+                scene.tweens.add({targets: star, alpha: 1, delay: 250 + i * 250, duration: 200});
+                fade.push(star);
+            }
+        }
+        scene.tweens.add({targets: fade, alpha: 0, delay: ms - 600, duration: 600,
+            onComplete: () => { fade.forEach(o => o.destroy()); }});
         if(done) scene.time.delayedCall(ms, () => {
             try{ done(); }
             catch(err){
@@ -184,3 +213,6 @@ class LevelManager{
         });
     }
 }
+
+// the banner title for a cleared level (used by the replay flow)
+function title0(d){ return d.boss ? "STAGE " + (d.stageIndex + 1) + " CLEAR!" : "LEVEL CLEAR"; }

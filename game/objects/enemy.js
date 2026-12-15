@@ -25,6 +25,34 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
         this.nextShot = this.fireDelay ? scene.time.now + this.fireDelay : 0;
         this.setVelocityX(-this.speed);
         this.setDepth(1);
+        if(def.tail) this.buildTail();
+    }
+
+    // ----- the Worm Queen's wriggling tail (pink balls that trail behind her and ripple like a worm) -----
+    buildTail(){
+        var T = this.def.tail;
+        this.tailSegs = [];
+        this.tailY = [];                                           // where her tail joint was over the last frames
+        for(var i = T.segments - 1; i >= 0; i--){
+            var k = i / (T.segments - 1);
+            var seg = this.scene.add.image(this.x, this.y, 'worm_body', i % 2)
+                .setScale((T.size[0] + (T.size[1] - T.size[0]) * k) * 1.1).setDepth(0.9 - i * 0.001);
+            this.tailSegs[i] = seg;
+        }
+    }
+
+    updateTail(){
+        var T = this.def.tail, sc = this.scaleX, ax = this.x + T.anchor[0] * sc / 0.9, ay = this.y + T.anchor[1] * sc / 0.9;
+        this.tailY.unshift(ay);
+        if(this.tailY.length > 80) this.tailY.pop();
+        for(var i = 0; i < T.segments; i++){
+            var k = (i + 1) / T.segments, lag = Math.min(this.tailY.length - 1, (i + 1) * 3);
+            // the wave grows toward the tip, and the tip also trails behind when she bobs
+            var wave = Math.sin(this.age / 230 - i * 0.7) * T.wave * k;
+            var seg = this.tailSegs[i];
+            seg.setPosition(ax + (i + 1) * T.spacing * (1 - 0.1 * Math.sin(this.age / 400 - i * 0.5)), this.tailY[lag] + wave);
+            seg.setFrame(Math.floor(this.age / 220 + i) % 2);
+        }
     }
 
     // movement behaviors: each is called every frame as behavior(enemy, time, delta)
@@ -110,6 +138,18 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
                 }
             },
 
+            // space mine: drifts; once hit it glows faster and faster, then the scene blows it up (see mineBlast)
+            mine(e, time){
+                if(!e.armed) return;
+                var left = e.fuseEnd - time, frac = Phaser.Math.Clamp(left / MINE.fuse, 0, 1);
+                var period = 70 + 230 * frac;
+                e.setTint(Math.floor((time - e.armedAt) / period) % 2 ? 0xffe08a : 0xff4d3d);
+                e.setScale(1 + 0.2 * (1 - frac) + 0.05 * Math.sin(time / 40));
+                e.ring.clear();
+                e.ring.lineStyle(2, 0xff5533, 0.2 + 0.4 * (1 - frac)).strokeCircle(e.x, e.y, MINE.radius);
+                if(left <= 0 && !e.blown){ e.blown = true; e.scene.killEnemy(e, true, true); }
+            },
+
             follow(e){
                 var L = e.leader;
                 if(!L || !L.active){ if(!e.doomed) e.destroy(); return; }   // doomed = about to explode with the head
@@ -170,7 +210,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
 
             // boss: slides in, bobs up and down, and uses the attacks of its current phase (see ENEMY_TYPES)
             boss(e, time){
-                var def = e.def, stopX = config.width - 170;
+                var def = e.def, stopX = config.width - (def.stopFromRight || 170);
                 if(e.x > stopX) return;                       // still entering
                 e.setVelocityX(0);
                 e.setVelocityY(Math.sin(e.age / 900) * (def.bob || 130));
@@ -248,8 +288,10 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
         this.age += delta;
         this.dt = delta;
         if(this.spin) this.angle += this.spin * delta / 1000;
+        if(this.tailSegs) this.updateTail();
         var behavior = Enemy.behaviors[this.def.move];
         if(behavior) behavior(this, time, delta);
+        if(!this.active) return;                  // the behavior may have destroyed it (a mine blowing up)
 
         var move = this.def.move;
         if(move === 'boss' || move === 'follow') return;
@@ -269,8 +311,22 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
             this.y = Phaser.Math.Clamp(this.y, 30, config.height - 10);
     }
 
+    destroy(fromScene){
+        if(this.ring){ this.ring.destroy(); this.ring = null; }
+        if(this.tailSegs){ this.tailSegs.forEach(s => s.destroy()); this.tailSegs = null; }
+        super.destroy(fromScene);
+    }
+
     // returns true if this hit killed the enemy
     takeDamage(amount){
+        if(this.def.mine){                       // a mine never dies from shots: the first hit lights the fuse
+            if(!this.armed){
+                this.armed = true; this.armedAt = this.scene.time.now; this.fuseEnd = this.armedAt + MINE.fuse;
+                this.ring = this.scene.add.graphics().setDepth(0.9);
+                playSfx(this.scene.beepSound, 0.5, 0, 1.4);
+            }
+            return false;
+        }
         this.hp -= amount;
         if(this.hp <= 0) return true;
         // white flash to show the hit landed
