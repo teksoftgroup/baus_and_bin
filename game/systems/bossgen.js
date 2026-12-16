@@ -141,6 +141,34 @@ var BossGen = {
         return {key: key, name: name, recipe: recipe};
     },
 
+    // a small tentacled alien for a planet surface: the same kit, but only tentacles and no weapon arms, drawn small so it
+    // reads as a mini boss. Returns the enemy type key.
+    makeMini(scene, seed){
+        var kit = this.getKit(scene), m = kit.manifest, recipe = this.roll(m, seed), r = bossRng(seed * 7 + 3);
+        var body = m.bodies.find(b => b.id === recipe.body), arms = [];
+        this.armGroups(body).forEach(g => g.forEach(slot => arms.push({slot: slot, arm: r() < 0.7 ? 'tentacle' : 'curl', scale: +(0.85 + r() * 0.3).toFixed(2)})));
+        recipe.arms = arms; recipe.armPalette = recipe.palette; recipe.top = null;
+        var S = 0.4, art = this.draw(kit, recipe, S), fit = Math.min(1, 118 / art.h, 140 / art.w);
+        if(fit < 0.97){ S = +(S * fit).toFixed(3); art = this.draw(kit, recipe, S); }
+        var key = 'alien_' + seed;
+        if(scene.textures.exists(key)) scene.textures.remove(key);
+        scene.textures.addCanvas(key, art.canvas);
+        scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+        this.miniKeys = this.miniKeys || []; this.miniKeys.push(key);
+        var rad = art.radius * 1.05;
+        ENEMY_TYPES[key] = {
+            texture: key, gen: true, hp: 7, speed: [60, 85], move: 'alien', fireDelay: 2300,
+            body: [rad * 2, rad * 2], score: 120, contactDies: false,
+            art: {w: art.w, h: art.h, ox: art.origin.x, oy: art.origin.y, r: rad, tips: art.tips, eyes: art.eyes, mouth: art.mouth, arms: {}, eyeId: art.eyeId, mouthId: art.mouthId}
+        };
+        return key;
+    },
+
+    clearMinis(scene){
+        (this.miniKeys || []).forEach(k => { if(scene.textures.exists(k)) scene.textures.remove(k); delete ENEMY_TYPES[k]; });
+        this.miniKeys = [];
+    },
+
     // ---------- behaviour (called every frame by the 'genboss' movement) ----------
     behave(e, time){
         var scene = e.scene, A = e.def.art, stopX = config.width - (A.w - A.ox) - 24;

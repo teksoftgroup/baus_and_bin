@@ -49,6 +49,7 @@ class PowerUpManager{
 
     // ----- coins -----
     dropCoins(enemy){
+        if(this.scene.noCoins) return;          // no energy pellets down on a planet
         var tough = enemy.def.hp > 1;
         var n = tough ? 2 : (Math.random() < 0.6 ? 1 : 0);
         for(var i = 0; i < n; i++)
@@ -67,6 +68,7 @@ class PowerUpManager{
     }
 
     spawnCoin(x, y){
+        if(this.scene.noCoins) return;
         var spot = this.freeSpot(x, y); x = spot.x; y = spot.y;
         var p = this.group.create(x, y, 'coin');
         p.puKey = 'coin';

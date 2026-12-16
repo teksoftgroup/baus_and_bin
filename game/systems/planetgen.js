@@ -52,7 +52,9 @@ function planetInfo(seed){
         rarity: rarity, rarityName: R.name, color: R.color, reward: R.reward,
         body: colors[0], second: colors[1], ringColor: colors[2],
         style: ['bands', 'spots', 'land'][Math.floor(r() * 3)],
-        ring: r() < R.ring, moon: r() < R.moon, glow: rarity === 3
+        ring: r() < R.ring, moon: r() < R.moon, glow: rarity === 3,
+        // (rolled last so the planets keep the looks they had before) signs of life: only some planets can be visited
+        life: r() < [0.3, 0.4, 0.5, 0.6][rarity], sky: Math.floor(r() * 3), water: r() < 0.3
     };
 }
 

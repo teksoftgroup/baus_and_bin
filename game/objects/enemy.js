@@ -216,6 +216,22 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
             // Explorer's generated bosses (see bossgen.js)
             genboss(e, time){ BossGen.behave(e, time); },
 
+            // a small tentacled alien on a planet: floats in, stops, sways its tentacles and shoots a fan of three
+            alien(e, time){
+                var scene = e.scene;
+                if(!e.state) e.state = {stopX: Phaser.Math.Between(config.width - 430, config.width - 130), ph: Math.random() * 6.28};
+                e.angle = Math.sin(e.age / 420 + e.state.ph) * 5;                    // the tentacles make it rock
+                var floor = (scene.groundY || config.height) - e.displayHeight / 2 - 8;
+                if(e.x > e.state.stopX){ if(e.y > floor) e.y = floor; return; }
+                e.setVelocityX(0);
+                e.setVelocityY(Math.cos(e.age / 700 + e.state.ph) * 45);
+                e.y = Phaser.Math.Clamp(e.y, 70 + e.displayHeight / 2, floor);
+                if(time >= e.nextShot){
+                    e.nextShot = time + (e.fireDelay || 2300) + Math.random() * 600;
+                    scene.fireSpread(e.x - e.displayWidth * 0.3, e.y, 3, 220);
+                }
+            },
+
             // boss: slides in, bobs up and down, and uses the attacks of its current phase (see ENEMY_TYPES)
             boss(e, time){
                 var def = e.def, stopX = config.width - (def.stopFromRight || 170);
