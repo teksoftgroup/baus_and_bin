@@ -59,8 +59,8 @@ function planetInfo(seed){
 function planetTextureKey(seed){ return 'planet_' + seed; }
 
 // Draws the planet at 64x64 (then shown scaled up, so it looks chunky like the hand drawn art).
-function makePlanetTexture(textures, seed){
-    var key = planetTextureKey(seed);
+function makePlanetTexture(textures, seed, noMoon){
+    var key = planetTextureKey(seed) + (noMoon ? '_n' : '');
     if(textures.exists(key)) return key;
     var info = planetInfo(seed), r = seededRng(seed * 7 + 13);
     var S = 64, C = 32, R = 22;
@@ -95,7 +95,7 @@ function makePlanetTexture(textures, seed){
             put(x, y, 1, c);
         }
     }
-    if(info.moon){
+    if(info.moon && !noMoon){          // (in the game the moons really orbit instead: see planetMoons)
         var mx = r() < 0.5 ? 52 : 11, my = r() < 0.5 ? 12 : 52;
         for(var y2 = my - 5; y2 <= my + 5; y2++) for(var x2 = mx - 5; x2 <= mx + 5; x2++)
             if(x2 >= 0 && x2 < S && y2 >= 0 && y2 < S && (x2 - mx) * (x2 - mx) + (y2 - my) * (y2 - my) <= 25 && !layer[y2 * S + x2]) put(x2, y2, 3, moonCol);
@@ -114,6 +114,37 @@ function makePlanetTexture(textures, seed){
             else if(id === 3 && nb.some(n => n === 2)) setPx(x3, y3, [0, 0, 0]);
             else setPx(x3, y3, color[y3 * S + x3]);
         }
+    }
+    ctx.putImageData(img, 0, 0);
+    textures.addCanvas(key, cv);
+    return key;
+}
+
+// Moons that orbit a planet in Explorer: a few of the planets that have "moon" get one (rarer ones two).
+// Returns small descriptors; the Explorer manager moves them around the planet.
+function planetMoons(seed){
+    var info = planetInfo(seed), r = seededRng(seed * 3 + 5), out = [];
+    if(!info.moon) return out;
+    var n = info.rarity >= 2 && r() < 0.6 ? 2 : 1;
+    for(var i = 0; i < n; i++)
+        out.push({dist: 1.5 + i * 0.5 + r() * 0.15, speed: (0.45 + r() * 0.5) * (i % 2 ? -1 : 1), phase: r() * Math.PI * 2,
+                  size: 1.6 + r() * 1.2, tone: Math.floor(r() * 3)});
+    return out;
+}
+
+// a tiny round moon in one of three tones, with a black outline (the same chunky look as the planets)
+function makeMoonTexture(textures, tone){
+    var key = 'moon_' + tone;
+    if(textures.exists(key)) return key;
+    var S = 14, C = 7, R = 5.5, cols = [[189, 195, 199], [214, 190, 150], [150, 175, 205]][tone];
+    var cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+    var ctx = cv.getContext('2d'), img = ctx.createImageData(S, S);
+    for(var y = 0; y < S; y++) for(var x = 0; x < S; x++){
+        var d = Math.hypot(x - C + 0.5, y - C + 0.5), o = (y * S + x) * 4;
+        if(d > R + 1) continue;
+        var c = d > R ? [0, 0, 0] : cols.map(v => Math.max(0, Math.min(255, v + ((x - C) + (y - C) < -2 ? 35 : ((x - C) + (y - C) > 3 ? -45 : 0)))));
+        if(d <= R && (x * 7 + y * 13) % 11 === 0) c = c.map(v => v - 30);                 // a crater
+        img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     textures.addCanvas(key, cv);

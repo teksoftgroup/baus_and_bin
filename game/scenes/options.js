@@ -24,6 +24,8 @@ class OptionsScene extends Phaser.Scene{
         if(this.inGame){
             this.rows.unshift({type: 'button', label: 'RESUME', action: () => this.close()});
             this.rows.push({type: 'button', label: 'INSPECT ROCKET', action: () => this.openRocket()});
+            var gs = this.scene.get(this.parentKey);
+            if(gs && gs.explorer) this.rows.push({type: 'button', label: 'STAR CHART', action: () => this.openChart()});
             this.rows.push({type: 'button', label: 'QUIT TO TITLE', action: () => this.quit()});
         }
         else{
@@ -114,6 +116,12 @@ class OptionsScene extends Phaser.Scene{
     openRocket(){
         this.scene.pause();
         this.scene.launch('rocketscene', {parent: 'optionsscene', game: this.parentKey});
+    }
+
+    openChart(){
+        var gs = this.scene.get(this.parentKey);
+        this.scene.pause();
+        this.scene.launch('chartscene', {parent: 'optionsscene', runLY: gs && gs.levels ? gs.levels.distance || 0 : 0});
     }
 
     close(){

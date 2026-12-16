@@ -36,6 +36,10 @@ class Backdrop{
         if(level.bg === 'background' && scene.textures.exists('nebula_' + level.stageIndex)){
             this.nebula = scene.add.tileSprite(0, 0, config.width, config.height, 'nebula_' + level.stageIndex)
                 .setOrigin(0, 0).setTileScale(3).setAlpha(0.58).setDepth(-9.5);
+            if(level.haze !== undefined){          // Explorer: the same haze, but thinner (and it fades in with each sector)
+                this.nebula.setAlpha(0);
+                scene.tweens.add({targets: this.nebula, alpha: level.haze, duration: 1400});
+            }
         }
 
         // Stage 1 only shows Earth. Later stages show a planet rarely: about one per level.

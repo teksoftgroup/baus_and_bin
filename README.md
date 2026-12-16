@@ -51,3 +51,9 @@ Open the game with `?debug=1` (for example `https://game.teksoftgroup.com/?debug
 - any JavaScript error is printed in a red box at the bottom of the page (works on a phone, even if the game froze)
 - buttons in the game: GOD (can't be hurt), PWR (gives the next power-up), LVL- / LVL+ (jump level), KILL (clears the screen), ENERGY (+500), BOX (shows hit boxes)
 - every level is open on the map
+
+## Explorer extras
+- **Generated bosses**: `game/systems/bossgen.js` builds a boss from a seed out of the kit in `assets/bosskit/`; its arms, eyes and mouth decide its attacks.
+- **Galaxies**: `game/systems/galaxygen.js` draws faint spiral / barred / elliptical / ring galaxies far behind the action.
+- **Star chart**: `game/config/places.js` lists real places (Proxima Centauri to the edge of the universe) with their distance in light years. Explorer's LY counter finds them as you fly; `game/scenes/chart.js` shows them (title screen, Explorer pause menu, run-over screen).
+- No hyperdrive in Explorer: after a sector you grab your pickups and fly on.

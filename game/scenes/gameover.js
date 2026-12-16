@@ -5,6 +5,7 @@ class GameOverScene extends Phaser.Scene{
 
     init(data){
         this.explorer = data.explorer || null;          // set in Explorer mode: {ly, best, newBest, discovered}
+        this.initData = data;                           // so the star chart can come back to this screen
         this.leaving = false;                           // scenes are reused
         this.finalScore = data.score || 0;
         this.won = !!data.win;
@@ -24,6 +25,11 @@ class GameOverScene extends Phaser.Scene{
         var best = this.add.bitmapText(W / 2, H * 0.40, "pixelFont", r.newBest ? "NEW BEST DISTANCE!" : "BEST " + r.best.toFixed(1) + " LY", 16)
             .setOrigin(0.5).setScale(1.8).setTint(r.newBest ? 0xf1c40f : 0xffffff);
         if(r.newBest) this.tweens.add({targets: best, scale: 2.2, duration: 400, yoyo: true, repeat: -1});
+
+        // the farthest real place of this run
+        var reached = placesReached(r.ly), last = PLACES[reached - 1], next = PLACES[reached];
+        this.add.bitmapText(W / 2, H * 0.455, "pixelFont", (last ? "PAST " + last.name : "NOT YET PAST ANY STAR") + (next ? "   NEXT: " + next.name + " IN " + formatLY(next.ly - r.ly) : ""), 16)
+            .setOrigin(0.5).setScale(0.9).setTint(0x7fe0ff).setAlpha(0.9).setMaxWidth(W * 0.95 / 0.9);
 
         // planets found this run
         var n = r.discovered.length;
@@ -57,9 +63,11 @@ class GameOverScene extends Phaser.Scene{
         var again = go(() => this.scene.start('gamescene', {mode: 'explorer'}));
         var planets = go(() => this.scene.start('planetariumscene', {back: 'titlescene'}));
         var menu = go(() => this.scene.start('titlescene'));
-        uiButton(this, 177, by, 220, 52, "FLY AGAIN", again, {textScale: 1.7});
-        uiButton(this, 424, by, 250, 52, "PLANETARIUM", planets, {textScale: 1.4});
-        uiButton(this, 641, by, 160, 52, "MENU", menu, {textScale: 1.6});
+        var chart = go(() => this.scene.start('chartscene', {back: 'gameoverscene', backData: this.initData, runLY: r.ly}));
+        uiButton(this, 145, by, 170, 52, "FLY AGAIN", again, {textScale: 1.4});
+        uiButton(this, 355, by, 230, 52, "PLANETARIUM", planets, {textScale: 1.25});
+        uiButton(this, 545, by, 130, 52, "CHART", chart, {textScale: 1.4});
+        uiButton(this, 680, by, 120, 52, "MENU", menu, {textScale: 1.4});
         this.time.delayedCall(600, () => {                  // so a held fire button doesn't skip this screen
             ready = true;
             this.input.keyboard.once('keydown-SPACE', again);

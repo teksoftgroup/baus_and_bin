@@ -1,6 +1,8 @@
 // EXPLORER MODE: an endless run. The distance you travel (in light years) is your score, a boss appears every
 // 10 light years, and unknown planets drift by that you can scan to discover them.
-// It reuses the LevelManager's wave spawning, banners, caves and the level-end sequence (collect, countdown, hyperdrive).
+// It reuses the LevelManager's wave spawning, banners and caves. There is no hyperdrive here: we are crossing the
+// endless void, so after a sector you grab your pickups and simply fly on into the next one.
+// Far galaxies drift by in the background, and real places (game/config/places.js) are found as the distance grows.
 var EXPLORER = {
     lyPerSecond: 0.12,        // how fast the distance grows
     sectorLY: 5,              // length of a sector
@@ -29,6 +31,14 @@ class ExplorerManager extends LevelManager{
             this.planets = [];
             this.nextPlanetIn = 9;
             this.bossCount = 0;
+            this.galaxies = [];
+            this.nextGalaxyIn = 2;
+            for(var gi = 0; gi < 2; gi++) this.spawnGalaxy(Phaser.Math.Between(150, config.width - 150));    // the void is not empty at the start
+            this.comet = null;
+            this.nextCometIn = Phaser.Math.Between(35, 70);       // seconds; then one every minute or two
+            this.nextPlace = 0;                // index of the next real place to pass
+            this.placeQueue = [];
+            this.placeShowing = false;
             scene.distance = 0;
         }
         this.index = n;
@@ -42,7 +52,6 @@ class ExplorerManager extends LevelManager{
 
     beginSector(n, first){
         var scene = this.scene;
-        if(this.fadeOnStart){ this.fadeOnStart = false; scene.cameras.main.fadeIn(700, 255, 255, 255); }
         this.time = 0;
         this.pending = 0;
         this.bossSpawned = false;
@@ -58,11 +67,8 @@ class ExplorerManager extends LevelManager{
         this.kind = boss ? 'boss' : (n === 0 ? 'fleet' : Phaser.Math.RND.pick(kinds));
         var si = n % STAGES.length, stage = STAGES[si];
         var names = {fleet: 'ALIEN PATROL', asteroids: 'ASTEROID FIELD', cave: 'THE TUNNEL', boss: 'BOSS SECTOR'};
-        // a different backdrop every sector, picked from all ten (never the same twice in a row)
-        var bg;
-        do{ bg = 'space_bg_' + Phaser.Math.Between(0, 9); } while(bg === this.lastBg);
-        this.lastBg = bg;
-        this.def = {stage: stage, stageIndex: si, levelInStage: n, name: names[this.kind], tint: stage.tint, bg: bg, boss: boss ? 'x' : null};
+        // the calm story-mode backdrop (dark stars + a haze in the colour of the stage, but thinner than in story mode)
+        this.def = {stage: stage, stageIndex: si, levelInStage: n, name: names[this.kind], tint: stage.tint, bg: 'background', haze: 0.3, boss: boss ? 'x' : null};
         this.sectorLength = EXPLORER.sectorLY / EXPLORER.lyPerSecond;       // seconds
 
         // difficulty rises a little with every sector
@@ -85,6 +91,7 @@ class ExplorerManager extends LevelManager{
         scene.backdrop.randomPlanets = false;           // Explorer has its own planets
         scene.backdrop.nextPlanet = 1e9;
         scene.setBackground(this.def.bg);
+        if(!first){ var ba = scene.background.alpha; scene.background.setAlpha(0); scene.tweens.add({targets: scene.background, alpha: ba, duration: 1400}); }      // the stars blend into the next sector
         scene.updateHud();
 
         var sub = this.kind === 'boss' ? 'WATCH OUT! A BIG ONE IS COMING' : this.def.name;
@@ -176,6 +183,8 @@ class ExplorerManager extends LevelManager{
         var scene = this.scene, dt = delta / 1000;
         if(this.state !== 'playing' && this.state !== 'clear') return;
         this.updatePlanets(dt);
+        this.updateGalaxies(dt);
+        this.updateComet(dt);
         if(this.state !== 'playing') return;
 
         this.time += dt;
@@ -188,6 +197,7 @@ class ExplorerManager extends LevelManager{
             scene.distance = this.distance;
         }
         this.updateDistanceHud();
+        this.updatePlaces();
         if(Math.floor(this.distance * 10) !== this.lastTenth){        // missions about distance, every 0.1 LY
             this.lastTenth = Math.floor(this.distance * 10);
             this.track('distance');
@@ -231,6 +241,9 @@ class ExplorerManager extends LevelManager{
         }
     }
 
+    // no 3-2-1 and no hyperdrive in Explorer
+    countdown(then){ then(); }
+
     startBoss(){
         var scene = this.scene, n = this.bossCount++;
         this.bossSpawned = true;
@@ -254,11 +267,8 @@ class ExplorerManager extends LevelManager{
         playSfx(scene.upgradeSound, 0.6);
         scene.enemyBullets.clear(true, true);
         this.banner("SECTOR CLEAR!", "BONUS +" + (500 + 250 * (this.bossCount)), 2400, () => {
-            // collect, 3-2-1, hyperdrive, then straight into the next sector
-            this.collectPhase(() => {
-                this.fadeOnStart = true;           // the white fade happens after the perk choice
-                this.startLevel(this.index + 1);
-            });
+            // collect the pickups, then fly straight on into the next sector (no hyperdrive in the endless void)
+            this.collectPhase(() => this.startLevel(this.index + 1));
         });
     }
 
@@ -272,17 +282,96 @@ class ExplorerManager extends LevelManager{
         }
     }
 
+    // ----- galaxies: far, faint, slow, behind the planets -----
+    spawnGalaxy(x){
+        var scene = this.scene, seed = Phaser.Math.Between(1, 2147483000), key = makeGalaxyTexture(scene.textures, seed);
+        var scale = Phaser.Math.FloatBetween(1.4, 3), size = 96 * scale;
+        var img = scene.add.image(x === undefined ? config.width + size / 2 + 20 : x, Phaser.Math.Between(70, config.height - 70), key)
+            .setScale(scale).setDepth(-8).setAlpha(Phaser.Math.FloatBetween(0.4, 0.6)).setTint(0xb8c4ff);
+        img.vx = -Phaser.Math.FloatBetween(4, 9);           // much slower than anything else: it is very far away
+        img.spin = Phaser.Math.FloatBetween(-0.8, 0.8);
+        this.galaxies.push(img);
+    }
+
+    updateGalaxies(dt){
+        this.nextGalaxyIn -= dt;
+        if(this.nextGalaxyIn <= 0 && this.galaxies.length < 3){
+            this.nextGalaxyIn = Phaser.Math.Between(25, 45);
+            this.spawnGalaxy();
+        }
+        this.galaxies = this.galaxies.filter(g => {
+            g.x += g.vx * dt;
+            g.angle += g.spin * dt;
+            if(g.x < -g.displayWidth){ g.destroy(); return false; }
+            return true;
+        });
+    }
+
+    // ----- a comet: rare, slow and far away; it crosses the screen diagonally with a long tail -----
+    updateComet(dt){
+        var scene = this.scene;
+        if(!this.comet){
+            this.nextCometIn -= dt;
+            if(this.nextCometIn > 0 || this.kind === 'cave') return;
+            this.nextCometIn = Phaser.Math.Between(70, 140);
+            var key = makeCometTexture(scene.textures), down = Math.random() < 0.5, W = config.width, H = config.height;
+            var vx = -Phaser.Math.Between(70, 100), vy = (down ? 1 : -1) * Phaser.Math.Between(22, 40);
+            var sc = Phaser.Math.FloatBetween(1.6, 2.2);
+            var img = scene.add.image(W + 140, down ? Phaser.Math.Between(70, H * 0.4) : Phaser.Math.Between(H * 0.6, H - 70), key)
+                .setScale(sc).setDepth(-7.5).setRotation(Math.atan2(vy, vx)).setAlpha(0);
+            img.vx = vx; img.vy = vy;
+            scene.tweens.add({targets: img, alpha: 0.95, duration: 1200});
+            this.comet = img;
+            return;
+        }
+        var c = this.comet;
+        c.x += c.vx * dt; c.y += c.vy * dt;
+        if(c.x < -c.displayWidth - 40 || c.y < -80 || c.y > config.height + 80){ c.destroy(); this.comet = null; }
+    }
+
+    // ----- real places: passing one shows its name and a fact (see game/config/places.js) -----
+    updatePlaces(){
+        while(this.nextPlace < PLACES.length && PLACES[this.nextPlace].ly <= this.distance){
+            var p = PLACES[this.nextPlace], isNew = p.ly > this.bestAtStart;
+            this.nextPlace++;
+            this.placeQueue.push({place: p, isNew: isNew, reward: isNew ? 3 + this.nextPlace : 0});
+            if(this.placeQueue.length > 3) this.placeQueue.shift();
+        }
+        if(!this.placeShowing && this.placeQueue.length) this.showPlace(this.placeQueue.shift());
+    }
+
+    showPlace(q){
+        var scene = this.scene, p = q.place, W = config.width, c = PLACE_REGIONS[p.r].color;
+        this.placeShowing = true;
+        if(q.reward){ SAVE.data.coins += q.reward; SAVE.write(); scene.updateHud(); }
+        var y = config.height - 150;
+        var t1 = scene.add.bitmapText(W / 2, y, "pixelFont", "PASSING " + p.name, 16).setOrigin(0.5).setScale(2).setDepth(15).setTint(c);
+        var t2 = scene.add.bitmapText(W / 2, y + 30, "pixelFont", p.fact, 16).setOrigin(0.5).setScale(1).setDepth(15).setMaxWidth(W * 0.9);
+        var t3 = scene.add.bitmapText(W / 2, y + 54, "pixelFont", formatLY(p.ly) + (q.isNew ? "     NEW!  +" + q.reward + " ENERGY" : ""), 16)
+            .setOrigin(0.5).setScale(1.1).setDepth(15).setTint(q.isNew ? 0xf1c40f : 0x9aa6c8);
+        if(q.isNew) playSfx(scene.upgradeSound, 0.4);
+        var all = [t1, t2, t3];
+        all.forEach(t => t.setAlpha(0));
+        scene.tweens.add({targets: all, alpha: 1, duration: 300});
+        scene.tweens.add({targets: all, alpha: 0, delay: 3300, duration: 500, onComplete: () => { all.forEach(t => t.destroy()); this.placeShowing = false; }});
+    }
+
     // ----- planets -----
     spawnPlanet(){
         var scene = this.scene, seed = Phaser.Math.Between(1, 2147483000);
-        var info = planetInfo(seed), key = makePlanetTexture(scene.textures, seed);
+        var info = planetInfo(seed), key = makePlanetTexture(scene.textures, seed, true);
         var scale = Phaser.Math.FloatBetween(2.6, 3.6), y = Phaser.Math.Between(150, config.height - 150);
         var img = scene.add.image(config.width + 24 * scale + 40, y, key).setScale(scale).setDepth(-6);
         if(info.glow) scene.tweens.add({targets: img, alpha: 0.75, duration: 500, yoyo: true, repeat: -1});
         var mark = scene.add.bitmapText(img.x, y - 24 * scale - 26, "pixelFont", "?", 16).setOrigin(0.5).setScale(3).setDepth(6).setTint(0xf1c40f);
         scene.tweens.add({targets: mark, alpha: 0.3, duration: 500, yoyo: true, repeat: -1});
         var ring = scene.add.graphics().setDepth(6);
-        this.planets.push({info: info, img: img, mark: mark, ring: ring, radius: 24 * scale, progress: 0, done: false});
+        // orbiting moons (see planetMoons): they swing around the planet and pass behind it
+        var moons = planetMoons(seed).map(m => {
+            var s = scene.add.image(img.x, y, makeMoonTexture(scene.textures, m.tone)).setScale(m.size * scale / 2.4).setDepth(-5.9);
+            return Object.assign(m, {img: s});
+        });
+        this.planets.push({info: info, img: img, mark: mark, ring: ring, radius: 24 * scale, progress: 0, done: false, moons: moons});
         // a short hint the first time
         if(!this.hintShown){
             this.hintShown = true;
@@ -295,7 +384,13 @@ class ExplorerManager extends LevelManager{
         this.planets = this.planets.filter(p => {
             p.img.x -= 26 * dt;
             p.mark.x = p.img.x;
-            var gone = p.img.x < -p.radius - 40;
+            p.moons.forEach(m => {
+                m.phase += m.speed * dt;
+                var rx = p.radius * m.dist;
+                m.img.setPosition(p.img.x + Math.cos(m.phase) * rx, p.img.y + Math.sin(m.phase) * rx * 0.28);
+                m.img.setDepth(Math.sin(m.phase) > 0 ? -5.9 : -6.1);          // in front of the planet, or behind it
+            });
+            var gone = p.img.x < -p.radius * (p.moons.length ? 2.3 : 1) - 40;
             if(!p.done && ship.active && !this.scene.inHyperdrive){
                 var near = Phaser.Math.Distance.Between(ship.x, ship.y, p.img.x, p.img.y) < p.radius + EXPLORER.scanRange * (1 + 0.5 * scene.perkLevel('scanner'));
                 p.progress = Phaser.Math.Clamp(p.progress + (near ? dt * (1 + scene.perkLevel('scanner')) / EXPLORER.scanSeconds : -dt / 2.5), 0, 1);
@@ -308,7 +403,7 @@ class ExplorerManager extends LevelManager{
                 }
                 if(p.progress >= 1) this.discover(p);
             }
-            if(gone){ p.img.destroy(); p.mark.destroy(); p.ring.destroy(); return false; }
+            if(gone){ p.img.destroy(); p.mark.destroy(); p.ring.destroy(); p.moons.forEach(m => m.img.destroy()); return false; }
             return true;
         });
     }
