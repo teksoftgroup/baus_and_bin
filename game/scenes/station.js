@@ -34,14 +34,16 @@ class StationScene extends Phaser.Scene{
 
         // the rooms
         var by = 450;
-        uiButton(this, 150, by, 220, 64, "LAB", () => this.openLab(), {sub: fresh ? fresh + " NEW" : "ELEMENTS", subScale: 0.9, textScale: 2});
-        uiButton(this, 400, by, 220, 64, "CHART", () => this.openChart(), {sub: "REAL PLACES", subScale: 0.9, textScale: 2});
-        uiButton(this, 650, by, 220, 64, "LAUNCH", () => this.close(), {variant: 'stone', sub: "NEXT SECTOR", subScale: 0.9, textScale: 2});
-        this.add.bitmapText(W / 2, 515, "pixelFont", IS_TOUCH ? "TAP A ROOM" : "L = LAB    C = CHART    ENTER = LAUNCH", 16).setOrigin(0.5, 0).setScale(0.9).setAlpha(0.6);
+        uiButton(this, 100, by, 180, 64, "LAB", () => this.openLab(), {sub: fresh ? fresh + " NEW" : "ELEMENTS", subScale: 0.9, textScale: 2});
+        uiButton(this, 300, by, 180, 64, "CHART", () => this.openChart(), {sub: "REAL PLACES", subScale: 0.9, textScale: 2});
+        uiButton(this, 500, by, 180, 64, "SHOP", () => this.openShop(), {sub: "ENERGY " + SAVE.data.coins, subScale: 0.9, textScale: 2});
+        uiButton(this, 700, by, 180, 64, "LAUNCH", () => this.close(), {variant: 'stone', sub: "NEXT SECTOR", subScale: 0.9, textScale: 2});
+        this.add.bitmapText(W / 2, 515, "pixelFont", IS_TOUCH ? "TAP A ROOM" : "L = LAB   C = CHART   S = SHOP   ENTER = LAUNCH", 16).setOrigin(0.5, 0).setScale(0.9).setAlpha(0.6);
 
         var kb = this.input.keyboard;
         kb.on('keydown-L', () => this.openLab());
         kb.on('keydown-C', () => this.openChart());
+        kb.on('keydown-S', () => this.openShop());
         ['ENTER', 'SPACE', 'ESC'].forEach(k => kb.on('keydown-' + k, () => this.close()));
         this.events.on('resume', () => { this.closing = false; });
     }
@@ -95,6 +97,14 @@ class StationScene extends Phaser.Scene{
         this.scene.pause();
         this.scene.launch('elementsscene', {parent: 'stationscene', focus: last});
         this.scene.bringToTop('elementsscene');   // the station was raised to the top: the room has to go above it
+    }
+
+    openShop(){
+        if(this.closing) return;
+        this.closing = true;
+        this.scene.pause();
+        this.scene.launch('stationshopscene', {parent: this.parentKey});
+        this.scene.bringToTop('stationshopscene');
     }
 
     openChart(){
