@@ -8,7 +8,7 @@ var SAVE = {
                 stagesUnlocked: 0,      // highest stage you can start from (0 = stage 1)
                 introSeen: false,
                 stars: {},              // level index -> 1..3 stars
-                explorer: {best: 0, runs: 0, totalLY: 0, planets: [], missions: 0},   // endless mode: best distance, runs, discovered planet seeds
+                explorer: {best: 0, runs: 0, totalLY: 0, planets: [], missions: 0, elements: []},   // endless mode: best distance, runs, discovered planet seeds
                 
                 upgrades: {damage: 0, fire: 0, speed: 0, lives: 0, shield: 0, duration: 0}};
     },
@@ -31,6 +31,7 @@ var SAVE = {
                     d.explorer.runs = ex.runs | 0;
                     d.explorer.missions = ex.missions | 0;
                     d.explorer.totalLY = Math.max(0, +ex.totalLY || 0);
+                    if(Array.isArray(ex.elements)) d.explorer.elements = ex.elements.filter((n, i, a) => Number.isInteger(n) && n >= 0 && n < ELEMENTS.length && a.indexOf(n) === i);
                     if(Array.isArray(ex.planets)) d.explorer.planets = ex.planets.filter(n => typeof n === 'number').slice(0, 500);
                 }
                 if(typeof saved.musicVolume === 'number') d.musicVolume = Math.min(1, Math.max(0, saved.musicVolume));

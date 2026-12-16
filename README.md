@@ -57,3 +57,4 @@ Open the game with `?debug=1` (for example `https://game.teksoftgroup.com/?debug
 - **Galaxies**: `game/systems/galaxygen.js` draws faint spiral / barred / elliptical / ring galaxies far behind the action.
 - **Star chart**: `game/config/places.js` lists real places (Proxima Centauri to the edge of the universe) with their distance in light years. Explorer's LY counter finds them as you fly; `game/scenes/chart.js` shows them (title screen, Explorer pause menu, run-over screen).
 - No hyperdrive in Explorer: after a sector you grab your pickups and fly on.
+- **New elements**: `game/config/elements.js` lists 24 elements beyond the periodic table (119-142). Found by scanning planets (rarer = likelier), flying into the comet's head, or beating a boss. `game/scenes/elements.js` shows them and the "life on Earth 2.0" meter. Collection only.

@@ -19,6 +19,7 @@ class BootScene extends Phaser.Scene{
 
     loadImages(){
         this.load.image('gold_star', 'assets/images/gold_star.png');
+        this.load.image('comet', 'assets/images/comet_cartoon.png');
         this.load.image('bosskit_png', 'assets/bosskit/boss-atlas.png');           // parts for Explorer's generated bosses
         this.load.json('bosskit_atlas', 'assets/bosskit/boss-atlas.json');
         this.load.json('bosskit_manifest', 'assets/bosskit/manifest.json');

@@ -20,26 +20,32 @@ class GameOverScene extends Phaser.Scene{
     createExplorer(){
         var W = MENU_W, H = config.height, r = this.explorer;
         this.add.bitmapText(W / 2, H * 0.08, "pixelFont", "RUN OVER", 16).setOrigin(0.5).setScale(3.5);
-        this.add.bitmapText(W / 2, H * 0.20, "pixelFont", "YOU TRAVELED", 16).setOrigin(0.5).setScale(1.4);
-        this.add.bitmapText(W / 2, H * 0.29, "pixelFont", r.ly.toFixed(1) + " LY", 16).setOrigin(0.5).setScale(6).setTint(0x7fe0ff);
-        var best = this.add.bitmapText(W / 2, H * 0.40, "pixelFont", r.newBest ? "NEW BEST DISTANCE!" : "BEST " + r.best.toFixed(1) + " LY", 16)
+        this.add.bitmapText(W / 2, H * 0.17, "pixelFont", "YOU TRAVELED", 16).setOrigin(0.5).setScale(1.4);
+        this.add.bitmapText(W / 2, H * 0.255, "pixelFont", r.ly.toFixed(1) + " LY", 16).setOrigin(0.5).setScale(6).setTint(0x7fe0ff);
+        var best = this.add.bitmapText(W / 2, H * 0.345, "pixelFont", r.newBest ? "NEW BEST DISTANCE!" : "BEST " + r.best.toFixed(1) + " LY", 16)
             .setOrigin(0.5).setScale(1.8).setTint(r.newBest ? 0xf1c40f : 0xffffff);
         if(r.newBest) this.tweens.add({targets: best, scale: 2.2, duration: 400, yoyo: true, repeat: -1});
 
         // the farthest real place of this run
         var reached = placesReached(r.ly), last = PLACES[reached - 1], next = PLACES[reached];
-        this.add.bitmapText(W / 2, H * 0.455, "pixelFont", (last ? "PAST " + last.name : "NOT YET PAST ANY STAR") + (next ? "   NEXT: " + next.name + " IN " + formatLY(next.ly - r.ly) : ""), 16)
+        this.add.bitmapText(W / 2, H * 0.40, "pixelFont", (last ? "PAST " + last.name : "NOT YET PAST ANY STAR") + (next ? "   NEXT: " + next.name + " IN " + formatLY(next.ly - r.ly) : ""), 16)
             .setOrigin(0.5).setScale(0.9).setTint(0x7fe0ff).setAlpha(0.9).setMaxWidth(W * 0.95 / 0.9);
+
+        // new elements found this run
+        if(r.elements && r.elements.length){
+            var names = r.elements.map(i => ELEMENTS[i].z + " " + ELEMENTS[i].name).join(",  ");
+            this.add.bitmapText(W / 2, H * 0.44, "pixelFont", "NEW ELEMENTS: " + names, 16).setOrigin(0.5).setScale(1).setTint(0x58d68d).setMaxWidth(W * 0.95);
+        }
 
         // planets found this run
         var n = r.discovered.length;
-        this.add.bitmapText(W / 2, H * 0.50, "pixelFont", n ? "PLANETS DISCOVERED: " + n : "NO PLANETS THIS TIME. FLY CLOSE TO THE ? NEXT TIME!", 16)
+        this.add.bitmapText(W / 2, H * 0.485, "pixelFont", n ? "PLANETS DISCOVERED: " + n : "NO PLANETS THIS TIME. FLY CLOSE TO THE ? NEXT TIME!", 16)
             .setOrigin(0.5).setScale(1.1);
         var shown = r.discovered.slice(0, 6), step = 100, x0 = W / 2 - (shown.length - 1) * step / 2;
         shown.forEach((seed, i) => {
             var info = planetInfo(seed), key = makePlanetTexture(this.textures, seed);
-            this.add.image(x0 + i * step, H * 0.585, key).setScale(0.9);
-            this.add.bitmapText(x0 + i * step, H * 0.585 + 34, "pixelFont", info.name, 16).setOrigin(0.5, 0).setScale(0.7).setTint(info.color);
+            this.add.image(x0 + i * step, H * 0.56, key).setScale(0.9);
+            this.add.bitmapText(x0 + i * step, H * 0.56 + 34, "pixelFont", info.name, 16).setOrigin(0.5, 0).setScale(0.7).setTint(info.color);
         });
 
         // missions of this run

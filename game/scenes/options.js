@@ -25,7 +25,7 @@ class OptionsScene extends Phaser.Scene{
             this.rows.unshift({type: 'button', label: 'RESUME', action: () => this.close()});
             this.rows.push({type: 'button', label: 'INSPECT ROCKET', action: () => this.openRocket()});
             var gs = this.scene.get(this.parentKey);
-            if(gs && gs.explorer) this.rows.push({type: 'button', label: 'STAR CHART', action: () => this.openChart()});
+            if(gs && gs.explorer) { this.rows.push({type: 'button', label: 'STAR CHART', action: () => this.openChart()}); this.rows.push({type: 'button', label: 'ELEMENTS', action: () => this.openElements()}); }
             this.rows.push({type: 'button', label: 'QUIT TO TITLE', action: () => this.quit()});
         }
         else{
@@ -34,7 +34,8 @@ class OptionsScene extends Phaser.Scene{
         }
 
         this.gfx = this.add.graphics();
-        this.rowY = 190; this.rowH = 64;
+        var tight = this.rows.length > 6;          // the Explorer pause menu has seven rows: pack them closer
+        this.rowY = tight ? 142 : 190; this.rowH = tight ? 56 : 64;
         this.labels = this.rows.map((row, i) =>
             this.add.bitmapText(130, this.rowY + i * this.rowH + 20, "pixelFont", row.label, 16).setScale(1.8));
 
@@ -116,6 +117,11 @@ class OptionsScene extends Phaser.Scene{
     openRocket(){
         this.scene.pause();
         this.scene.launch('rocketscene', {parent: 'optionsscene', game: this.parentKey});
+    }
+
+    openElements(){
+        this.scene.pause();
+        this.scene.launch('elementsscene', {parent: 'optionsscene'});
     }
 
     openChart(){

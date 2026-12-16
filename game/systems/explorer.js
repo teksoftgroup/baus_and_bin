@@ -28,6 +28,7 @@ class ExplorerManager extends LevelManager{
             this.bestAtStart = SAVE.data.explorer.best;
             this.announcedBest = false;
             this.discovered = [];
+            this.elementsFound = [];
             this.planets = [];
             this.nextPlanetIn = 9;
             this.bossCount = 0;
@@ -266,6 +267,7 @@ class ExplorerManager extends LevelManager{
         scene.updateHud();
         playSfx(scene.upgradeSound, 0.6);
         scene.enemyBullets.clear(true, true);
+        if(Math.random() < 0.6) scene.time.delayedCall(2600, () => this.findElement('THE BOSS CORE'));
         this.banner("SECTOR CLEAR!", "BONUS +" + (500 + 250 * (this.bossCount)), 2400, () => {
             // collect the pickups, then fly straight on into the next sector (no hyperdrive in the endless void)
             this.collectPhase(() => this.startLevel(this.index + 1));
@@ -314,18 +316,31 @@ class ExplorerManager extends LevelManager{
             this.nextCometIn -= dt;
             if(this.nextCometIn > 0 || this.kind === 'cave') return;
             this.nextCometIn = Phaser.Math.Between(70, 140);
-            var key = makeCometTexture(scene.textures), down = Math.random() < 0.5, W = config.width, H = config.height;
+            var key = 'comet'; scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);      // smooth cartoon art, not chunky pixels
+            var down = Math.random() < 0.5, W = config.width, H = config.height;
             var vx = -Phaser.Math.Between(70, 100), vy = (down ? 1 : -1) * Phaser.Math.Between(22, 40);
-            var sc = Phaser.Math.FloatBetween(1.6, 2.2);
+            var sc = Phaser.Math.FloatBetween(0.5, 0.75);
             var img = scene.add.image(W + 140, down ? Phaser.Math.Between(70, H * 0.4) : Phaser.Math.Between(H * 0.6, H - 70), key)
                 .setScale(sc).setDepth(-7.5).setRotation(Math.atan2(vy, vx)).setAlpha(0);
             img.vx = vx; img.vy = vy;
             scene.tweens.add({targets: img, alpha: 0.95, duration: 1200});
             this.comet = img;
+            if(!this.cometHint && pickNewElement(SAVE.data.explorer.elements) !== null){
+                this.cometHint = true;
+                scene.powerups.hint("A COMET! FLY INTO ITS HEAD TO TAKE A SAMPLE");
+            }
             return;
         }
         var c = this.comet;
         c.x += c.vx * dt; c.y += c.vy * dt;
+        // fly into the comet's head to take a sample (it may hold a new element)
+        var ship = scene.ship, hr = c.displayWidth / 2 * 0.85, hx = c.x + Math.cos(c.rotation) * hr, hy = c.y + Math.sin(c.rotation) * hr;
+        if(!c.sampled && ship.active && !scene.inHyperdrive && Phaser.Math.Distance.Between(ship.x, ship.y, hx, hy) < 55){
+            c.sampled = true;
+            scene.tweens.add({targets: c, alpha: 0.3, duration: 400});
+            if(pickNewElement(SAVE.data.explorer.elements) !== null) this.findElement('A COMET SAMPLE');
+            else scene.powerups.hint("COMET SAMPLE TAKEN");
+        }
         if(c.x < -c.displayWidth - 40 || c.y < -80 || c.y > config.height + 80){ c.destroy(); this.comet = null; }
     }
 
@@ -354,6 +369,32 @@ class ExplorerManager extends LevelManager{
         all.forEach(t => t.setAlpha(0));
         scene.tweens.add({targets: all, alpha: 1, duration: 300});
         scene.tweens.add({targets: all, alpha: 0, delay: 3300, duration: 500, onComplete: () => { all.forEach(t => t.destroy()); this.placeShowing = false; }});
+    }
+
+    // ----- new elements (see game/config/elements.js) -----
+    findElement(source){
+        var scene = this.scene, ex = SAVE.data.explorer, idx = pickNewElement(ex.elements);
+        if(idx === null || scene.gameEnded) return;
+        ex.elements.push(idx);
+        this.elementsFound.push(idx);
+        SAVE.write();
+        var el = ELEMENTS[idx], cat = ELEMENT_CATS[el.cat], st = earth2Status(ex.elements), W = config.width, y = 250;
+        playSfx(scene.upgradeSound, 0.8);
+        playSfx(scene.chargeReadySound, 0.6, 0, 1.2);
+        scene.cameras.main.flash(250, 200, 255, 220);
+        var objs = [];
+        var t1 = scene.add.bitmapText(W / 2, y - 112, "pixelFont", "UNKNOWN ELEMENT FOUND!", 16).setOrigin(0.5).setScale(2.2).setDepth(20).setTint(0x7fe0ff);
+        var t0 = scene.add.bitmapText(W / 2, y - 82, "pixelFont", source, 16).setOrigin(0.5).setScale(1).setDepth(20).setAlpha(0.8);
+        objs.push(t1, t0);
+        elementTile(scene, W / 2, y, 96, 96, el, 20).forEach(o => objs.push(o));
+        objs.push(scene.add.bitmapText(W / 2, y + 62, "pixelFont", el.z + " " + el.name, 16).setOrigin(0.5).setScale(1.8).setDepth(20));
+        objs.push(scene.add.bitmapText(W / 2, y + 92, "pixelFont", el.life, 16).setOrigin(0.5).setScale(1.1).setDepth(20).setTint(cat.color).setMaxWidth(W * 0.8 / 1.1));
+        objs.push(scene.add.bitmapText(W / 2, y + 128, "pixelFont", "EARTH 2.0: " + st.level + "   +" + el.people + " MILLION PEOPLE BETTER OFF", 16).setOrigin(0.5).setScale(1.1).setDepth(20).setTint(0x58d68d));
+        objs.forEach(o => o.setAlpha === undefined || (o.alpha = 0));
+        scene.tweens.add({targets: objs, alpha: 1, duration: 350});
+        scene.tweens.add({targets: objs, alpha: 0, delay: 4200, duration: 600, onComplete: () => objs.forEach(o => o.destroy())});
+        scene.score += 300;
+        scene.updateHud();
     }
 
     // ----- planets -----
@@ -433,6 +474,8 @@ class ExplorerManager extends LevelManager{
         scene.tweens.add({targets: [t1, t2, t3], alpha: 0, delay: 2400, duration: 700, onComplete: () => { t1.destroy(); t2.destroy(); t3.destroy(); }});
         // the planet glows briefly
         scene.tweens.add({targets: p.img, scale: p.img.scale * 1.08, duration: 300, yoyo: true});
+        // rarer planets are likelier to hold a new element
+        if(Math.random() < [0.1, 0.22, 0.45, 1][info.rarity]) scene.time.delayedCall(2800, () => this.findElement('SCANNING ' + info.name));
     }
 
     // called when the run ends (game over): saves records, returns what to show on the result screen
@@ -443,7 +486,7 @@ class ExplorerManager extends LevelManager{
         ex.runs++;
         ex.totalLY += ly;
         SAVE.write();
-        return {ly: ly, best: ex.best, newBest: newBest, discovered: this.discovered.slice(), bestBefore: this.bestAtStart,
+        return {elements: this.elementsFound.slice(), ly: ly, best: ex.best, newBest: newBest, discovered: this.discovered.slice(), bestBefore: this.bestAtStart,
                 missions: this.missions.list.map(m => ({text: m.type.text(m.target), value: m.value, target: m.target, reward: m.reward, done: m.done})),
                 perks: this.perkOrder.slice()};
     }

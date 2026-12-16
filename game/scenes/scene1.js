@@ -35,12 +35,13 @@ class TitleScene extends Phaser.Scene{
         this.input.keyboard.on('keydown-O', () => this.openOptions());
 
         // the collection of discovered planets: a stone button with a small ringed planet, bottom right
-        var plBtn = uiButton(this, W - 14 - 135, H - 14 - 24, 270, 48, "PLANETARIUM " + SAVE.data.explorer.planets.length, () => this.openPlanetarium(), {textScale: 1.2, textDx: 24});
-        var plIcon = this.add.image(plBtn.img.x - 106, plBtn.img.y - 2, 'planets', 3).setScale(0.5).setDepth(9);
+        var plBtn = uiButton(this, W - 14 - 125, H - 14 - 24, 250, 48, "PLANETARIUM " + SAVE.data.explorer.planets.length, () => this.openPlanetarium(), {textScale: 1.15, textDx: 24});
+        var plIcon = this.add.image(plBtn.img.x - 98, plBtn.img.y - 2, 'planets', 3).setScale(0.5).setDepth(9);
         this.tweens.add({targets: plIcon, y: plIcon.y - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
         this.input.keyboard.on('keydown-L', () => this.openPlanetarium());
         // the star chart: real places in space, found by flying far in Explorer
-        uiButton(this, W - 14 - 270 - 10 - 100, H - 14 - 24, 200, 48, "STAR CHART", () => this.openChart(), {textScale: 1.2});
+        uiButton(this, W - 14 - 250 - 8 - 85, H - 14 - 24, 170, 48, "ELEMENTS " + SAVE.data.explorer.elements.length, () => this.openElements(), {textScale: 1.1});
+        uiButton(this, W - 14 - 250 - 8 - 170 - 8 - 85, H - 14 - 24, 170, 48, "STAR CHART", () => this.openChart(), {textScale: 1.1});
 
         this.createFullscreenHint();
 
@@ -116,6 +117,12 @@ class TitleScene extends Phaser.Scene{
         RUN_MODE = 'explorer';
         playSfx(this.selectionSound);
         this.scene.start("pilotscene");
+    }
+
+    openElements(){
+        if(this.starting) return;
+        this.starting = true;
+        this.scene.start('elementsscene', {back: 'titlescene'});
     }
 
     openChart(){

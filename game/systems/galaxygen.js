@@ -63,31 +63,3 @@ function makeGalaxyTexture(textures, seed){
     return key;
 }
 
-// A comet seen from far away: a bright head with a long tail fading out behind it. The head is on the RIGHT
-// of the picture (so rotate the sprite to the direction of travel).
-function makeCometTexture(textures){
-    if(textures.exists('comet')) return 'comet';
-    var W = 160, H = 24, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var ctx = cv.getContext('2d'), hx = W - 10, cy = H / 2;
-    // the dust tail: wide and faint, tapering to nothing
-    var g = ctx.createLinearGradient(0, 0, hx, 0);
-    g.addColorStop(0, 'rgba(120,190,255,0)'); g.addColorStop(0.6, 'rgba(140,200,255,0.35)'); g.addColorStop(1, 'rgba(210,235,255,0.8)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(hx, cy - 8); ctx.lineTo(hx, cy + 8); ctx.closePath(); ctx.fill();
-    // the ion tail: a thin bright line along the middle
-    var g2 = ctx.createLinearGradient(0, 0, hx, 0);
-    g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(255,255,255,0.95)');
-    ctx.fillStyle = g2; ctx.fillRect(10, cy - 1, hx - 10, 2);
-    // a few sparks in the tail
-    for(var i = 0; i < 40; i++){
-        var x = Math.random() * hx, spread = (x / hx) * 8;
-        ctx.fillStyle = 'rgba(255,255,255,' + (0.2 + 0.6 * x / hx) + ')';
-        ctx.fillRect(Math.round(x), Math.round(cy + (Math.random() - 0.5) * spread * 2), 1, 1);
-    }
-    // the head: a glowing ball with a white core
-    var hg = ctx.createRadialGradient(hx, cy, 0, hx, cy, 9);
-    hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(0.4, 'rgba(200,230,255,0.9)'); hg.addColorStop(1, 'rgba(120,180,255,0)');
-    ctx.fillStyle = hg; ctx.fillRect(hx - 10, cy - 10, 20, 20);
-    textures.addCanvas('comet', cv);
-    return 'comet';
-}
