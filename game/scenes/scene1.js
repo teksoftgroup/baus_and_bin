@@ -43,6 +43,9 @@ class TitleScene extends Phaser.Scene{
         uiButton(this, W - 14 - 250 - 8 - 85, H - 14 - 24, 170, 48, "ELEMENTS " + SAVE.data.explorer.elements.length, () => this.openElements(), {textScale: 1.1});
         uiButton(this, W - 14 - 250 - 8 - 170 - 8 - 85, H - 14 - 24, 170, 48, "STAR CHART", () => this.openChart(), {textScale: 1.1});
 
+        uiButton(this, 14 + 75, H - 14 - 24, 150, 48, "BADGES " + Badges.count(), () => this.openBadges(), {textScale: 1.1});
+        this.input.keyboard.on('keydown-B', () => this.openBadges());
+
         this.createFullscreenHint();
 
         // Keyboard menu: UP / DOWN (or W / S) move between PLAY, EXPLORER and OPTIONS, ENTER / SPACE choose.
@@ -123,6 +126,12 @@ class TitleScene extends Phaser.Scene{
         if(this.starting) return;
         this.starting = true;
         this.scene.start('elementsscene', {back: 'titlescene'});
+    }
+
+    openBadges(){
+        if(this.starting) return;
+        this.starting = true;
+        this.scene.start('badgesscene', {back: 'titlescene'});
     }
 
     openChart(){

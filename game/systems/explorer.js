@@ -262,6 +262,7 @@ class ExplorerManager extends LevelManager{
             objs.forEach(o => o.destroy());
             scene.input.keyboard.off('keydown-D', onKey); scene.input.keyboard.off('keydown-ENTER', onKey);
             if(!dock) return this.startLevel(this.index + 1);
+            Badges.award('dock');
             scene.events.once('stationclosed', () => this.startLevel(this.index + 1));
             scene.scene.pause();
             scene.scene.launch('stationscene', {parent: 'gamescene'});
@@ -403,6 +404,7 @@ class ExplorerManager extends LevelManager{
     startSurface(p){
         var scene = this.scene, info = p.info;
         this.state = 'surface'; this.surfacePlanet = p;
+        Badges.award('lander');
         scene.cameras.main.fadeOut(500, 255, 255, 255);
         scene.time.delayedCall(600, () => {
             if(scene.gameEnded) return;
@@ -464,7 +466,7 @@ class ExplorerManager extends LevelManager{
 
     gotOre(){
         var scene = this.scene, ex = SAVE.data.explorer;
-        ex.ore++; this.oreGot++;
+        ex.ore++; ex.oreMined = (ex.oreMined | 0) + 1; this.oreGot++;
         playSfx(scene.upgradeSound, 0.5, 0, 1.3);
         scene.powerups.popup("RARE ORE", scene.ship.x, scene.ship.y - 40);
         scene.score += 50; scene.updateHud();
@@ -621,6 +623,7 @@ class ExplorerManager extends LevelManager{
     swallowed(d){
         var scene = this.scene, ship = scene.ship;
         this.dive = null;
+        Badges.award('spaghetti');
         ship.setAlpha(0).setScale(d.sx, d.sy).setRotation(0).clearTint();
         ship.setVelocity(0, 0);
         scene.cameras.main.flash(600, 255, 200, 140);

@@ -96,6 +96,7 @@ class BootScene extends Phaser.Scene{
         buildNebulae(this.textures);
         buildOrangePieces(this.textures);
         this.createAnimations();
+        this.scene.launch('badgetoast');        // always on top: shows "badge earned"
         this.scene.start("titlescene");
     }
 
