@@ -242,6 +242,39 @@ class ExplorerManager extends LevelManager{
         }
     }
 
+    // After a boss sector a space station is ahead. The DOCK button stays for a few seconds: tap it (or press D / ENTER)
+    // to visit the station, or ignore it and the next sector simply begins.
+    offerDock(){
+        var scene = this.scene, W = config.width, done = false, SECONDS = 7;
+        var go = dock => {
+            if(done) return;
+            done = true;
+            timer.remove(false);
+            objs.forEach(o => o.destroy());
+            scene.input.keyboard.off('keydown-D', onKey); scene.input.keyboard.off('keydown-ENTER', onKey);
+            if(!dock) return this.startLevel(this.index + 1);
+            scene.events.once('stationclosed', () => this.startLevel(this.index + 1));
+            scene.scene.pause();
+            scene.scene.launch('stationscene', {parent: 'gamescene'});
+            scene.scene.bringToTop('stationscene');
+        };
+        var onKey = () => go(true);
+        var objs = [];
+        objs.push(scene.add.bitmapText(W / 2, 74, "pixelFont", "SPACE STATION AHEAD", 16).setOrigin(0.5).setScale(1.8).setDepth(20).setTint(0x7fe0ff));
+        var btn = uiButton(scene, W / 2, 128, 220, 54, "DOCK", () => go(true), {depth: 20, textScale: 2.2});
+        objs.push({destroy: () => btn.destroy()});
+        objs.push(scene.add.bitmapText(W / 2, 168, "pixelFont", IS_TOUCH ? "TAP DOCK OR KEEP FLYING" : "PRESS D TO DOCK OR KEEP FLYING", 16).setOrigin(0.5).setScale(0.95).setDepth(20).setAlpha(0.8));
+        var bar = scene.add.graphics().setDepth(20); objs.push(bar);
+        var t0 = scene.time.now;
+        var tick = scene.time.addEvent({delay: 50, loop: true, callback: () => {
+            var f = 1 - (scene.time.now - t0) / (SECONDS * 1000);
+            bar.clear().fillStyle(0x000000, 0.6).fillRect(W / 2 - 110, 184, 220, 8).fillStyle(0x7fe0ff, 1).fillRect(W / 2 - 110, 184, 220 * Math.max(0, f), 8);
+        }});
+        objs.push({destroy: () => tick.remove(false)});
+        var timer = scene.time.delayedCall(SECONDS * 1000, () => go(false));
+        scene.input.keyboard.on('keydown-D', onKey); scene.input.keyboard.on('keydown-ENTER', onKey);
+    }
+
     // no 3-2-1 and no hyperdrive in Explorer
     countdown(then){ then(); }
 
@@ -270,7 +303,7 @@ class ExplorerManager extends LevelManager{
         if(Math.random() < 0.6) scene.time.delayedCall(2600, () => this.findElement('THE BOSS CORE'));
         this.banner("SECTOR CLEAR!", "BONUS +" + (500 + 250 * (this.bossCount)), 2400, () => {
             // collect the pickups, then fly straight on into the next sector (no hyperdrive in the endless void)
-            this.collectPhase(() => this.startLevel(this.index + 1));
+            this.collectPhase(() => this.offerDock());
         });
     }
 

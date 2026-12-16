@@ -39,7 +39,7 @@ var config = {
     },
     input: {activePointers: 3},
     // order matters: scenes are drawn in this order, so the map, shop and options must come AFTER the game
-    scene: [BootScene, TitleScene, PilotScene, StoryScene, GameScene, MapScene, ShopScene, OptionsScene, RocketScene, ChartScene, ElementsScene, GameOverScene, PlanetariumScene, CreditsScene, PerkScene],
+    scene: [BootScene, TitleScene, PilotScene, StoryScene, GameScene, MapScene, ShopScene, OptionsScene, RocketScene, ChartScene, ElementsScene, StationScene, GameOverScene, PlanetariumScene, CreditsScene, PerkScene],
     pixelArt: true,
     physics: {
         default: "arcade",
