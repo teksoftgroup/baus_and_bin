@@ -94,6 +94,7 @@ class StationScene extends Phaser.Scene{
         var L = this.scene.get(this.parentKey).levels, last = L.elementsFound && L.elementsFound.length ? L.elementsFound[L.elementsFound.length - 1] : undefined;
         this.scene.pause();
         this.scene.launch('elementsscene', {parent: 'stationscene', focus: last});
+        this.scene.bringToTop('elementsscene');   // the station was raised to the top: the room has to go above it
     }
 
     openChart(){
@@ -102,6 +103,7 @@ class StationScene extends Phaser.Scene{
         var L = this.scene.get(this.parentKey).levels;
         this.scene.pause();
         this.scene.launch('chartscene', {parent: 'stationscene', runLY: L.distance || 0});
+        this.scene.bringToTop('chartscene');
     }
 
     close(){
