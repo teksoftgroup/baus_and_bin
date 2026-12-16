@@ -4,15 +4,15 @@
 // Called once at boot: paints a soft, posterized (chunky pixel) nebula texture for every stage colour.
 function buildNebulae(textures){
     STAGES.forEach(function(st, si){
-        var W = 200, H = 150, cv = document.createElement('canvas');
+        var W = 220, H = 165, cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
         var ctx = cv.getContext('2d'), rnd = Phaser.Math.RND, col = st.nebula;
-        for(var i = 0; i < 16; i++){
-            var x = rnd.between(0, W), y = rnd.between(0, H), r = rnd.between(30, 80);
+        for(var i = 0; i < 10; i++){
+            var x = rnd.between(0, W), y = rnd.between(0, H), r = rnd.between(26, 62);
             for(var dx = -W; dx <= W; dx += W){          // draw wrapped copies so it tiles seamlessly both ways
                 for(var dy = -H; dy <= H; dy += H){
                     var g = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
-                    g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00');
+                    g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00');
                     ctx.fillStyle = g;
                     ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
                 }
@@ -35,7 +35,7 @@ class Backdrop{
         this.nebula = null;
         if(level.bg === 'background' && scene.textures.exists('nebula_' + level.stageIndex)){
             this.nebula = scene.add.tileSprite(0, 0, config.width, config.height, 'nebula_' + level.stageIndex)
-                .setOrigin(0, 0).setTileScale(3).setAlpha(0.7).setDepth(-9.5);
+                .setOrigin(0, 0).setTileScale(3).setAlpha(0.58).setDepth(-9.5);
         }
 
         // Stage 1 only shows Earth. Later stages show a planet rarely: about one per level.

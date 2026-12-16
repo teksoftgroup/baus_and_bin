@@ -3,6 +3,29 @@ var IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /
 var IS_STANDALONE = !!navigator.standalone ||
     (window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches);
 
+// DEBUG MODE: open the game with ?debug=1 (it is remembered on this device; ?debug=0 turns it off).
+// Shows an FPS / object counter, error messages on the page itself (handy on a phone), and debug buttons in the game.
+var DEBUG = (function(){
+    try{
+        var m = /[?&]debug=([01])/.exec(window.location.search);
+        if(m){ if(m[1] === '1') localStorage.setItem('baus_debug', '1'); else localStorage.removeItem('baus_debug'); }
+        return localStorage.getItem('baus_debug') === '1';
+    }catch(e){ return !!(/[?&]debug=1/.test(window.location.search)); }
+})();
+if(DEBUG){
+    var showDebugError = function(msg){
+        var box = document.getElementById('debug-error');
+        if(!box){
+            box = document.createElement('div'); box.id = 'debug-error';
+            box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;z-index:99;background:rgba(120,0,0,0.92);color:#fff;font:12px monospace;padding:6px;white-space:pre-wrap;pointer-events:none';
+            document.body.appendChild(box);
+        }
+        box.textContent = msg + '\n' + box.textContent.slice(0, 1500);
+    };
+    window.addEventListener('error', e => showDebugError('ERROR: ' + e.message + ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' + (e.error && e.error.stack ? '\n' + e.error.stack.split('\n').slice(0, 4).join('\n') : '')));
+    window.addEventListener('unhandledrejection', e => showDebugError('PROMISE: ' + (e.reason && e.reason.message || e.reason)));
+}
+
 // stop the browser from zooming / selecting / opening menus while playing with fingers
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());

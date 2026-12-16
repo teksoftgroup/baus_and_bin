@@ -127,7 +127,7 @@ class MapScene extends Phaser.Scene{
     // ---------- the ship that shows where you are ----------
     createShip(){
         var tex = PILOTS[SAVE.data.pilot].ship;
-        var p = this.pointAt(this.mode === 'start' ? this.choice : this.from + 1);
+        var p = this.pointAt(this.mode === 'start' ? this.choice + 1 : this.from + 1);       // start mode: on the circled planet
         this.ship = this.add.image(p.x, p.y - 36, tex, 0).setScale(0.4).setDepth(5);
         this.bob = this.tweens.add({targets: this.ship, y: '+=6', duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
         this.ring = this.add.circle(0, 0, 30).setStrokeStyle(3, 0xf1c40f).setDepth(4);
@@ -264,7 +264,7 @@ class MapScene extends Phaser.Scene{
         var c = Phaser.Math.Clamp(level, 0, this.maxLevel);
         if(c === this.choice) return;
         this.choice = c;
-        var p = this.pointAt(c);
+        var p = this.pointAt(c + 1);
         // stop the hover while the ship moves, or the two animations fight over the height
         this.bob.stop(); this.tweens.killTweensOf(this.ship);
         this.tweens.add({targets: this.ship, x: p.x, y: p.y - 36, duration: 350, ease: 'Sine.easeInOut',

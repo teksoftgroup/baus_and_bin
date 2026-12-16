@@ -108,7 +108,10 @@ class RocketScene extends Phaser.Scene{
 
         var kb = this.input.keyboard;
         ['ESC', 'ENTER', 'SPACE', 'P'].forEach(k => kb.on('keydown-' + k, () => this.close()));
-        this.input.on('pointerup', () => { if(this.time.now - this.openedAt > 300) this.close(); });
+        // only a fresh tap closes it: the release of the finger that pressed INSPECT ROCKET must not
+        var armed = false;
+        this.input.on('pointerdown', () => { armed = true; });
+        this.input.on('pointerup', () => { if(armed) this.close(); });
     }
 
     close(){

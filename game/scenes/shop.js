@@ -17,24 +17,26 @@ class ShopScene extends Phaser.Scene{
         this.coinText = this.add.bitmapText(MENU_W/2, 100, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.8);
         this.add.image(MENU_W/2 - 120, 112, 'coin', 0).setScale(1.5);
 
-        this.rowY = 160;
-        this.rowH = 50;
+        this.rowY = 148;
+        this.rowH = 46;
         this.gfx = this.add.graphics();
         this.names = []; this.costs = [];
         var rows = UPGRADES.length + 1;       // + the CONTINUE row
         for(var i = 0; i < rows; i++){
-            var y = this.rowY + i * this.rowH;
+            var y = this.rowTop(i);
             var label = i < UPGRADES.length ? UPGRADES[i].name : "CONTINUE";
-            this.names.push(this.add.bitmapText(110, y + 14, "pixelFont", label, 16).setScale(1.6));
-            this.costs.push(this.add.bitmapText(MENU_W - 110, y + 14, "pixelFont", "", 16).setScale(1.6).setOrigin(1, 0));
+            var isGo = i === UPGRADES.length;
+            this.names.push(isGo ? this.add.bitmapText(MENU_W/2, y + 12, "pixelFont", label, 16).setScale(1.6).setOrigin(0.5, 0)
+                                 : this.add.bitmapText(110, y + 12, "pixelFont", label, 16).setScale(1.6));
+            this.costs.push(this.add.bitmapText(MENU_W - 110, y + 12, "pixelFont", "", 16).setScale(1.6).setOrigin(1, 0));
 
             var zone = this.add.zone(80, y, MENU_W - 160, this.rowH - 4).setOrigin(0, 0).setInteractive({useHandCursor: true});
             zone.on('pointerover', () => { });
             zone.on('pointerdown', ((idx) => () => { this.selected = idx; this.activate(); })(i));
             zone.on('pointermove', ((idx) => () => { if(this.selected !== idx){ this.selected = idx; this.render(); } })(i));
         }
-        this.descText = this.add.bitmapText(MENU_W/2, 500, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.4);
-        this.msgText = this.add.bitmapText(MENU_W/2, 535, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.6);
+        this.descText = this.add.bitmapText(MENU_W/2, 506, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.4);
+        this.msgText = this.add.bitmapText(MENU_W/2, 537, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.6);
         this.add.bitmapText(MENU_W/2, 570, "pixelFont", IS_TOUCH ? "TAP AN UPGRADE TO BUY IT  -  TAP CONTINUE TO GO ON" : "UP/DOWN CHOOSE   ENTER BUY   ESC CLOSE", 16).setOrigin(0.5, 0).setScale(1.1).setAlpha(0.7);
 
         var kb = this.input.keyboard;
@@ -47,6 +49,9 @@ class ShopScene extends Phaser.Scene{
         this.upgradeSound = this.sound.add('upgrade-sound');
         this.render();
     }
+
+    // upgrade rows are evenly spaced; CONTINUE sits a bit lower so it reads as a different kind of button
+    rowTop(i){ return this.rowY + i * this.rowH + (i === UPGRADES.length ? 14 : 0); }
 
     move(d){
         this.selected = (this.selected + d + UPGRADES.length + 1) % (UPGRADES.length + 1);
@@ -78,18 +83,20 @@ class ShopScene extends Phaser.Scene{
         this.gfx.clear();
 
         for(var i = 0; i <= UPGRADES.length; i++){
-            var y = this.rowY + i * this.rowH, sel = i === this.selected;
-            this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(80, y, MENU_W - 160, this.rowH - 6, 8);
-            if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(80, y, MENU_W - 160, this.rowH - 6, 8);
+            var y = this.rowTop(i), sel = i === this.selected, go = i === UPGRADES.length;
+            // CONTINUE is green so it is not mistaken for an upgrade
+            var fill = go ? (sel ? 0x2ecc71 : 0x1e8449) : (sel ? 0x2c3e75 : 0x151a33);
+            this.gfx.fillStyle(fill, 1).fillRoundedRect(80, y, MENU_W - 160, this.rowH - 6, 8);
+            if(sel) this.gfx.lineStyle(3, go ? 0xffffff : 0xf1c40f, 1).strokeRoundedRect(80, y, MENU_W - 160, this.rowH - 6, 8);
 
-            if(i === UPGRADES.length){ this.costs[i].text = ""; this.names[i].setTint(0xf1c40f); continue; }
+            if(go){ this.costs[i].text = ""; this.names[i].setTint(0xffffff); continue; }
 
             var u = UPGRADES[i], level = data.upgrades[u.key];
             // level pips
             for(var p = 0; p < u.max; p++){
                 var px = 360 + p * 28;
-                this.gfx.fillStyle(p < level ? 0xf1c40f : 0x000000, 1).fillRect(px, y + 12, 22, 20);
-                this.gfx.lineStyle(2, 0xffffff, 1).strokeRect(px, y + 12, 22, 20);
+                this.gfx.fillStyle(p < level ? 0xf1c40f : 0x000000, 1).fillRect(px, y + 10, 22, 20);
+                this.gfx.lineStyle(2, 0xffffff, 1).strokeRect(px, y + 10, 22, 20);
             }
             var maxed = level >= u.max, afford = !maxed && data.coins >= u.cost[level];
             this.costs[i].text = maxed ? "MAX" : String(u.cost[level]);

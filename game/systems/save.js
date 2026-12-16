@@ -61,6 +61,7 @@ var SAVE = {
     // the farthest level you may pick on the map: every level you cleared, plus the next one
     // (and always the first level of the highest stage you unlocked)
     maxPlayableLevel(){
+        if(DEBUG) return LEVELS.length - 1;          // debug mode: every level is open
         var best = -1;
         for(var k in this.data.stars) if(this.data.stars[k] > 0) best = Math.max(best, +k);
         var frontier = Math.max(best + 1, STAGE_START[this.data.stagesUnlocked] || 0);

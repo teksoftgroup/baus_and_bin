@@ -15,6 +15,7 @@ class ExplorerManager extends LevelManager{
     // Every sector starts with a perk choice (the game pauses while you pick), then the sector begins.
     startLevel(n){
         var scene = this.scene, first = !this.began;
+        if(scene.ship) scene.ship.setAlpha(1);          // the hyperdrive leaves it hidden
         if(first){
             this.began = true;
             this.missions = new MissionTracker();
@@ -72,6 +73,7 @@ class ExplorerManager extends LevelManager{
         scene.bulletMult = Math.min(1.5, 1 + 0.02 * d);
         scene.shotDelayMult = Math.max(0.65, 1 - 0.02 * d);
         scene.livesLostThisLevel = 0;
+        if(scene.ship) scene.ship.setAlpha(1);          // the hyperdrive leaves it hidden
         if(scene.powerups) scene.powerups.driftSpeed = 90;
 
         if(scene.cave) scene.cave.destroy();

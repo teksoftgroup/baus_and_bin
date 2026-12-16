@@ -22,7 +22,7 @@ var POWERUPS = {
     laser:  {frame: 10, name: 'BIG LASER',  weight: 1, shots: 1, hint: 'TAP FIRE FOR A 2 SECOND LASER!  ONE USE'}
 };
 
-var MINE = {fuse: 1300, radius: 115, push: 170};   // ms from the first hit to the blast, blast radius (px), how far enemies are shoved
+var MINE = {fuse: 1300, radius: 115, push: 170, damage: 3};   // ms from the first hit to the blast, blast radius (px), how far enemies are shoved
 
 var POWERUP_SETTINGS = {
     dropChance: 0.12,       // per kill

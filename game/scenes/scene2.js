@@ -13,15 +13,15 @@ class GameScene extends Phaser.Scene{
 
     create(){
         this.background = this.add.tileSprite(0,0, config.width, config.height, 'background').setDepth(-10);
-        this.background.setOrigin(0,0).setTileScale(2);
+        this.background.setOrigin(0,0).setTileScale(2).setAlpha(0.25);     // dimmed: the white stars were mistaken for enemy bullets
         this.bgScale = 2;
 
         this.middleground = this.add.tileSprite(0,0,config.width, config.height,"star-background").setDepth(-9);
-        this.middleground.setOrigin(0,0);
+        this.middleground.setOrigin(0,0).setAlpha(0.55);
 
         // a closer, bigger, faster star layer for depth
         this.foreground = this.add.tileSprite(0,0,config.width, config.height,"star-background");
-        this.foreground.setOrigin(0,0).setScale(1.7).setAlpha(0.45);
+        this.foreground.setOrigin(0,0).setScale(1.7).setAlpha(0.3);
 
         // Explorer ignores the shop upgrades (nothing to max out): only the pilot's own traits count
         this.stats = computeStats(SAVE.data.pilot, this.explorer ? {damage: 0, fire: 0, speed: 0, lives: 0, shield: 0, duration: 0} : SAVE.data.upgrades);
@@ -172,6 +172,7 @@ class GameScene extends Phaser.Scene{
         this.drawTouch();
 
         this.input.on('pointerdown', (p) => {
+            if(this.debugHit && this.debugHit(p)) return;
             var b = t.pauseBtn;   // generous tap area around the button
             if(p.x >= b.x - 14 && p.y >= b.y - 8 && p.y <= b.y + b.h + 14) return this.pauseGame();
             if(Phaser.Math.Distance.Between(p.x, p.y, t.fireX, t.fireY) < 90){ t.fire = true; t.fireId = p.id; }
@@ -243,7 +244,100 @@ class GameScene extends Phaser.Scene{
             this.pauseHint = this.add.bitmapText(config.width - 10, config.height - 8, "pixelFont", "ESC OR P = PAUSE", 16)
                 .setOrigin(1, 1).setScale(1.2).setAlpha(0.6).setDepth(11);
         }
+        this.progGfx = null;          // scenes are reused: forget the strip from a previous visit
+        if(!this.explorer) this.setupProgress();
+        if(DEBUG) this.setupDebug();
         this.updateHud();
+    }
+
+    // ---------- level progress: a little map strip under the HUD (story mode) ----------
+    setupProgress(){
+        this.progW = 240; this.progX = Math.round(config.width / 2 - this.progW / 2) + 50; this.progY = 36;
+        this.progGfx = this.add.graphics().setDepth(11);
+        this.progShown = -1;
+    }
+
+    // how far along the level is, 0..1 (waves and cave run on a timeline; the boss is the end of the line)
+    levelProgress(){
+        var L = this.levels;
+        if(!L || !L.def || !L.def.waves) return 0;
+        if(L.state === 'clear') return 1;
+        if(L.bossSpawned) return 1;
+        var waves = L.def.waves, end = waves.length ? waves[waves.length - 1].at : 0;
+        if(L.def.cave) end = Math.max(end, L.def.cave.duration);
+        end += 6;
+        return Math.min(0.97, L.time / end);
+    }
+
+    updateProgress(){
+        if(this.explorer || !this.progGfx) return;
+        var p = this.levelProgress(), px = Math.round(p * this.progW), boss = !!(this.levels.def && this.levels.def.boss);
+        var key = px + (this.levels.bossSpawned ? 1000 : 0);
+        if(key === this.progShown) return;
+        this.progShown = key;
+        var g = this.progGfx, x = this.progX, y = this.progY, w = this.progW;
+        g.clear();
+        g.fillStyle(0x000000, 0.55).fillRect(x - 4, y - 5, w + 8, 12);
+        g.fillStyle(0x3a4468, 1).fillRect(x, y - 1, w, 4);                       // the track
+        g.fillStyle(0xf1c40f, 1).fillRect(x, y - 1, px, 4);                      // what you have flown
+        // end of the line: a red boss marker (or a white finish flag when there is no boss)
+        var bossNow = this.levels.bossSpawned;
+        g.fillStyle(boss ? (bossNow && (this.time.now % 500 < 250) ? 0xffffff : 0xe74c3c) : 0xffffff, 1).fillRect(x + w - 2, y - 4, 6, 10);
+        // the ship marker
+        g.fillStyle(0x58d68d, 1).fillTriangle(x + px - 5, y - 5, x + px - 5, y + 5, x + px + 5, y);
+    }
+
+    // ---------- debug mode (open the game with ?debug=1) ----------
+    setupDebug(){
+        var self = this, y = 30, x = 8;
+        this.godMode = false;
+        this.debugRects = [];
+        this.fpsText = this.add.bitmapText(config.width / 2, 46, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(0.9).setDepth(40).setTint(0x00ff88);
+        var puKeys = Object.keys(POWERUPS), puIndex = 0;
+        var jump = d => {
+            var L = this.levels;
+            if(this.explorer || !L.startLevel) return;
+            this.clearHazards(null);
+            L.startLevel(Phaser.Math.Clamp(L.index + d, 0, LEVELS.length - 1));
+        };
+        var buttons = [
+            ['GOD', function(b){ self.godMode = !self.godMode; b.setText(self.godMode ? 'GOD ON' : 'GOD'); b.setTint(self.godMode ? 0x00ff88 : 0xffffff); }],
+            ['PWR', function(b){ var k = puKeys[puIndex++ % puKeys.length]; self.powerups.apply(k); self.powerups.popup(POWERUPS[k].name, self.ship.x, self.ship.y - 40); b.setText('PWR ' + k.toUpperCase()); }],
+            ['LVL-', function(){ jump(-1); }],
+            ['LVL+', function(){ jump(1); }],
+            ['KILL', function(){ self.clearHazards(self.boss); }],
+            ['ENERGY', function(){ SAVE.data.coins += 500; SAVE.write(); self.updateHud(); }],
+            ['BOX', function(){
+                var w = self.physics.world;
+                if(!w.debugGraphic) w.createDebugGraphic();
+                w.drawDebug = !w.drawDebug; w.debugGraphic.visible = w.drawDebug;
+                if(!w.drawDebug) w.debugGraphic.clear();
+            }]
+        ];
+        buttons.forEach(def => {
+            var t = this.add.bitmapText(x + 6, y + 6, "pixelFont", def[0], 16).setScale(1.1).setDepth(41);
+            var w = Math.max(64, t.displayWidth + 12);
+            var bg = this.add.rectangle(x, y, w, 30, 0x000000, 0.7).setOrigin(0, 0).setDepth(40).setStrokeStyle(2, 0x00ff88);
+            this.debugRects.push({x: x, y: y, w: w, h: 30, run: () => def[1](t)});
+            x += w + 6;
+            if(x > config.width * 0.55){ x = 8; y += 36; }
+        });
+        this.debugHit = p => {
+            for(var i = 0; i < this.debugRects.length; i++){
+                var r = this.debugRects[i];
+                if(p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h){ r.run(); return true; }
+            }
+            return false;
+        };
+        if(!(this.touch && this.touch.enabled)) this.input.on('pointerdown', p => this.debugHit(p));
+        this.add.bitmapText(config.width - 8, config.height - 26, "pixelFont", "DEBUG MODE", 16).setOrigin(1, 0).setScale(0.8).setDepth(40).setTint(0x00ff88).setAlpha(0.8);
+    }
+
+    updateDebug(time){
+        if(!this.fpsText || time < (this.nextFps || 0)) return;
+        this.nextFps = time + 400;
+        this.fpsText.text = Math.round(this.game.loop.actualFps) + " FPS  E" + this.enemies.countActive() + " B" + this.enemyBullets.countActive() +
+            " P" + this.projectiles.countActive() + " PU" + this.powerups.group.countActive() + "  LV " + (this.levels.index + 1);
     }
 
     updateHud(){
@@ -389,9 +483,12 @@ class GameScene extends Phaser.Scene{
         this.enemies.getChildren().slice().forEach(e => {
             if(e === mine || !e.active || e === this.boss) return;
             var mv = e.def.move;
-            if(mv === 'boss' || mv === 'bossShip' || mv === 'follow' || mv === 'worm') return;    // too big / chained to something
+            if(mv === 'boss' || mv === 'bossShip') return;                                         // too big to be hurt or shoved
             var d = Phaser.Math.Distance.Between(x, y, e.x, e.y);
             if(d > R) return;
+            // the blast hurts too (stronger in the middle); other mines get lit, so mines can chain
+            if(e.takeDamage(MINE.damage * (1.4 - 0.7 * d / R))){ this.killEnemy(e, true); return; }
+            if(mv === 'follow' || mv === 'worm') return;                                           // chained to something: hurt, but not moved
             var ang = d < 1 ? Math.random() * Math.PI * 2 : Math.atan2(e.y - y, e.x - x);
             var dist = MINE.push * (1 - d / R) + 50;
             var tx = e.x + Math.cos(ang) * dist, ty = Phaser.Math.Clamp(e.y + Math.sin(ang) * dist, 45, config.height - 20);
@@ -415,7 +512,7 @@ class GameScene extends Phaser.Scene{
     }
 
     damagePlayer(){
-        if(this.invulnerable || this.gameEnded || !this.ship.active)
+        if(this.invulnerable || this.gameEnded || !this.ship.active || this.godMode)
             return;
         if(this.levels && this.levels.state === 'clear') return;     // the level is won: nothing can hurt you any more
         if(this.explorer) this.levels.track('hit');
@@ -524,7 +621,7 @@ class GameScene extends Phaser.Scene{
         var kids = !key || key === 'background';
         this.background.setTexture(kids ? 'background' : key);
         this.bgScale = kids ? 2 : 3;
-        this.background.setTileScale(this.bgScale);
+        this.background.setTileScale(this.bgScale).setAlpha(kids ? 0.25 : 1);
         if(kids && tint !== undefined) this.background.setTint(tint);
         else this.background.clearTint();
     }
@@ -765,6 +862,8 @@ class GameScene extends Phaser.Scene{
     }
 
     update(time, delta){
+        if(DEBUG) this.updateDebug(time);
+        this.updateProgress();
         if(!this.gameEnded)
             this.levels.update(delta);
 
