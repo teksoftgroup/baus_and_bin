@@ -9,24 +9,29 @@
 //  weight   : how often it drops, relative to the others
 var POWERUPS = {
     shield: {frame: 0, name: 'SHIELD +2',   weight: 3},
-    rapid:  {frame: 1, name: 'RAPID FIRE',  weight: 4, duration: 8000},
-    triple: {frame: 2, name: 'TRIPLE SHOT', weight: 4, duration: 10000},
+    rapid:  {frame: 1, name: 'RAPID FIRE',  weight: 3, duration: 8000},
+    triple: {frame: 2, name: 'TRIPLE SHOT', weight: 2, duration: 10000},
     heart:  {frame: 3, name: 'EXTRA LIFE',  weight: 2},
     bomb:   {frame: 4, name: 'BOMB!',       weight: 2},
     magnet: {frame: 5, name: 'MAGNET',      weight: 2, duration: 10000},
     double: {frame: 6, name: 'SCORE X2',    weight: 2, duration: 10000},
     speed:  {frame: 7, name: 'SPEED UP',    weight: 3, duration: 8000},
     charge: {frame: 8, name: 'CHARGE SHOT', weight: 2, shots: 5, hint: 'HOLD FIRE TO CHARGE A BIG SHOT!  5 SHOTS'},
-    twin:   {frame: 9, name: 'DOUBLE SHOT', weight: 4, duration: 10000},
-    bounce: {frame: 11, name: 'BOUNCE BEAM', weight: 4, duration: 10000, hint: 'BLUE BEAMS BOUNCE OFF THE WALLS!'},
+    twin:   {frame: 9, name: 'DOUBLE SHOT', weight: 2, duration: 10000},
+    bounce: {frame: 11, name: 'BOUNCE BEAM', weight: 2, duration: 10000, hint: 'BLUE BEAMS BOUNCE OFF THE WALLS!'},
     laser:  {frame: 10, name: 'BIG LASER',  weight: 1, shots: 1, hint: 'TAP FIRE FOR A 2 SECOND LASER!  ONE USE'}
 };
 
 var MINE = {fuse: 1300, radius: 115, push: 170, damage: 3};   // ms from the first hit to the blast, blast radius (px), how far enemies are shoved
 
 var POWERUP_SETTINGS = {
-    dropChance: 0.12,       // per kill
-    dropChanceTough: 0.20,  // for enemies with 2+ hp
+    dropChance: 0.07,       // per kill
+    dropChanceTough: 0.13,  // for enemies with 2+ hp
+    weaponKeys: ['triple', 'twin', 'bounce', 'rapid'],   // the shot upgrades: only one at a time, with a rest in between
+    weaponRest: 30000,      // ms after one drops before another can
+    spreadBossDamage: 0.5,  // triple / double / bounce beams hit a boss at half strength (they are for crowds, not for bosses)
+    coinChance: 0.25,       // an easy enemy drops an energy pellet this often
+    coinChanceTough: 0.25, // a tough one drops a second pellet this often (it always drops one)
     maxShield: 3,
     shieldPerPickup: 1,
     rapidDelay: 110,        // ms between beams while rapid fire is on

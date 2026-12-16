@@ -384,7 +384,9 @@ class GameScene extends Phaser.Scene{
         }
         else if(projectile) projectile.destroy();
         if(projectile && projectile.pierce) enemy.chargedKill = true;
-        if(enemy.takeDamage(this.stats.beamDamage * ((projectile && projectile.damageMult) || 1)))
+        // multi-beam shots (triple, double, bounce) are for crowds: a boss takes them at reduced strength
+        var spread = projectile && projectile.multi && enemy === this.boss ? POWERUP_SETTINGS.spreadBossDamage : 1;
+        if(enemy.takeDamage(this.stats.beamDamage * ((projectile && projectile.damageMult) || 1) * spread))
             this.killEnemy(enemy, true);
         else
             playSfx(this.hurtSound, 0.45, 0.12);
@@ -447,7 +449,7 @@ class GameScene extends Phaser.Scene{
 
         if(isBoss){
             // the boss always drops a heart and a shield
-            for(var c = 0; c < 20 + 5 * this.levels.def.stageIndex; c++) this.powerups.spawnCoin(enemy.x + Phaser.Math.Between(-50, 50), enemy.y + Phaser.Math.Between(-70, 70));
+            for(var c = 0; c < 10 + 3 * this.levels.def.stageIndex; c++) this.powerups.spawnCoin(enemy.x + Phaser.Math.Between(-50, 50), enemy.y + Phaser.Math.Between(-70, 70));
             this.powerups.spawn('heart', enemy.x, enemy.y - 30);
             this.powerups.spawn('shield', enemy.x, enemy.y + 30);
             if(enemy.tailSegs) enemy.tailSegs.forEach((seg, i) => {         // the tail blows up bit by bit
@@ -855,18 +857,18 @@ class GameScene extends Phaser.Scene{
         if(!fire || this.projectiles.countActive() >= this.maxBeams()) return;
 
         if(this.powerups.isActive('bounce')){
-            new Beam(this, 0);
-            new Beam(this, -260, 1, {bounce: true, speed: 380});
-            new Beam(this, 260, 1, {bounce: true, speed: 380});
+            new Beam(this, 0, 1, {multi: true});
+            new Beam(this, -260, 1, {bounce: true, speed: 380, multi: true});
+            new Beam(this, 260, 1, {bounce: true, speed: 380, multi: true});
         }
         else if(this.powerups.isActive('triple')){
-            new Beam(this, -170, 0.6);
-            new Beam(this, 0);
-            new Beam(this, 170, 0.6);
+            new Beam(this, -170, 0.6, {multi: true});
+            new Beam(this, 0, 1, {multi: true});
+            new Beam(this, 170, 0.6, {multi: true});
         }
         else if(this.powerups.isActive('twin')){
-            new Beam(this, 0, 1, {dy: -12});
-            new Beam(this, 0, 1, {dy: 12});
+            new Beam(this, 0, 1, {dy: -12, multi: true});
+            new Beam(this, 0, 1, {dy: 12, multi: true});
         }
         else{
             new Beam(this);

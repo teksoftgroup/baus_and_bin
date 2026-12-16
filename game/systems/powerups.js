@@ -24,13 +24,26 @@ class PowerUpManager{
             this.spawn(this.randomType(), enemy.x, enemy.y);
     }
 
+    // shot upgrades are held back: none while one is running, none during a boss fight, and a rest after each one
+    weaponBlocked(){
+        var S = POWERUP_SETTINGS;
+        return S.weaponKeys.some(k => this.timed[k]) || !!this.scene.boss || this.scene.time.now < (this.nextWeaponAt || 0);
+    }
+
     randomType(){
-        var total = 0, key;
-        for(key in POWERUPS) total += POWERUPS[key].weight;
-        var roll = Math.random() * total;
-        for(key in POWERUPS){
-            roll -= POWERUPS[key].weight;
-            if(roll <= 0) return key;
+        for(var tries = 0; tries < 8; tries++){
+            var total = 0, key, pick = 'shield';
+            for(key in POWERUPS) total += POWERUPS[key].weight;
+            var roll = Math.random() * total;
+            for(key in POWERUPS){
+                roll -= POWERUPS[key].weight;
+                if(roll <= 0){ pick = key; break; }
+            }
+            if(POWERUP_SETTINGS.weaponKeys.indexOf(pick) < 0) return pick;
+            if(!this.weaponBlocked()){
+                this.nextWeaponAt = this.scene.time.now + POWERUP_SETTINGS.weaponRest;
+                return pick;
+            }
         }
         return 'shield';
     }
@@ -50,8 +63,8 @@ class PowerUpManager{
     // ----- coins -----
     dropCoins(enemy){
         if(this.scene.noCoins) return;          // no energy pellets down on a planet
-        var tough = enemy.def.hp > 1;
-        var n = tough ? 2 : (Math.random() < 0.6 ? 1 : 0);
+        var tough = enemy.def.hp > 1, S = POWERUP_SETTINGS;
+        var n = tough ? 1 + (Math.random() < S.coinChanceTough ? 1 : 0) : (Math.random() < S.coinChance ? 1 : 0);
         for(var i = 0; i < n; i++)
             this.spawnCoin(enemy.x + i * 14, enemy.y + (i ? 10 : 0));
     }

@@ -12,6 +12,7 @@ class Beam extends Phaser.GameObjects.Sprite{
         this.startX = x;
         this.damageMult = damageMult || 1;
         this.pierce = !!opts.pierce;
+        this.multi = !!opts.multi;                       // part of a triple / double / bounce volley
         this.hits = this.pierce ? new Set() : null;      // enemies a piercing beam already hurt
         // on a wide screen enemies park farther right, so beams fly farther too (800 px wide = the original range)
         this.range = (opts.range || settings.beamRange) + Math.max(0, config.width - 800);
