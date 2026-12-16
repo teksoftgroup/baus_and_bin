@@ -152,7 +152,7 @@ class GameScene extends Phaser.Scene{
     }
 
     // On-screen controls for phones/tablets (add ?touch=1 to the URL to try them on a computer).
-    // Drag anywhere on the left half to steer; hold the FIRE button on the right.
+    // Drag anywhere on the left half to steer; hold the FIRE strip along the right edge.
     setupTouch(){
         this.touch = {enabled: false, dx: 0, dy: 0, fire: false, stickId: null, fireId: null, origin: null};
         if(!IS_TOUCH) return;
@@ -160,7 +160,9 @@ class GameScene extends Phaser.Scene{
         t.enabled = true;
 
         t.gfx = this.add.graphics().setDepth(30).setAlpha(0.5);
-        t.fireX = config.width - 90; t.fireY = config.height - 90;
+        // the whole right-hand strip (under the pause button) is the fire trigger
+        t.zoneW = 140; t.zoneX = config.width - t.zoneW; t.zoneY = 98; t.zoneH = config.height - t.zoneY - 8;
+        t.fireX = t.zoneX + t.zoneW / 2; t.fireY = t.zoneY + t.zoneH / 2;
         t.fireLabel = this.add.bitmapText(t.fireX, t.fireY, "pixelFont", "FIRE", 16).setOrigin(0.5).setScale(2).setDepth(31).setAlpha(0.7);
         // pause button: a clear box with the pause symbol (two bars) and a label, below the top bar
         var b = t.pauseBtn = {x: config.width - 134, y: 34, w: 122, h: 46};
@@ -169,13 +171,22 @@ class GameScene extends Phaser.Scene{
         pg.lineStyle(3, 0xffffff, 1).strokeRoundedRect(b.x, b.y, b.w, b.h, 10);
         pg.fillStyle(0xffffff, 1).fillRect(b.x + 14, b.y + 11, 7, 24).fillRect(b.x + 26, b.y + 11, 7, 24);
         this.add.bitmapText(b.x + 44, b.y + b.h / 2, "pixelFont", "PAUSE", 16).setOrigin(0, 0.5).setScale(1.6).setDepth(32);
+        // like the steering ring: show the fire strip only as a hint at the start, then get out of the way
+        t.showHint = true;
+        t.hideHint = () => {
+            if(!t.showHint) return;
+            t.showHint = false;
+            this.tweens.add({targets: t.fireLabel, alpha: 0, duration: 500});
+            this.drawTouch();
+        };
+        this.time.delayedCall(6000, t.hideHint);
         this.drawTouch();
 
         this.input.on('pointerdown', (p) => {
             if(this.debugHit && this.debugHit(p)) return;
             var b = t.pauseBtn;   // generous tap area around the button
             if(p.x >= b.x - 14 && p.y >= b.y - 8 && p.y <= b.y + b.h + 14) return this.pauseGame();
-            if(Phaser.Math.Distance.Between(p.x, p.y, t.fireX, t.fireY) < 90){ t.fire = true; t.fireId = p.id; }
+            if(p.x >= t.zoneX - 6){ t.fire = true; t.fireId = p.id; t.hideHint(); }
             else if(p.x < config.width * 0.5 && t.stickId === null){ t.stickId = p.id; t.origin = {x: p.x, y: p.y}; }
             this.drawTouch(p);
         });
@@ -208,8 +219,12 @@ class GameScene extends Phaser.Scene{
     drawTouch(p){
         var t = this.touch, g = t.gfx;
         g.clear();
-        g.lineStyle(4, 0xffffff, 1).strokeCircle(t.fireX, t.fireY, 60);
-        if(t.fire) g.fillStyle(0xf1c40f, 0.6).fillCircle(t.fireX, t.fireY, 60);
+        if(t.showHint){
+            g.fillStyle(0xffffff, 0.1).fillRoundedRect(t.zoneX, t.zoneY, t.zoneW, t.zoneH, 12);
+            g.lineStyle(4, 0xffffff, 1).strokeRoundedRect(t.zoneX, t.zoneY, t.zoneW, t.zoneH, 12);
+        }
+        // while you hold it: just a soft yellow glow at the edge, nothing over the action
+        if(t.fire) g.fillStyle(0xf1c40f, 0.16).fillRoundedRect(t.zoneX, t.zoneY, t.zoneW, t.zoneH, 12);
         if(t.stickId !== null && t.origin){
             g.lineStyle(4, 0xffffff, 1).strokeCircle(t.origin.x, t.origin.y, TOUCH.radius);
             g.fillStyle(0xffffff, 0.8).fillCircle(t.origin.x + t.dx * TOUCH.radius, t.origin.y + t.dy * TOUCH.radius, 22);
