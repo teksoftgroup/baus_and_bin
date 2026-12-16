@@ -50,4 +50,6 @@ var config = {
     }
 };
 
-var game = new Phaser.Game(config);
+// the durable save (IndexedDB) is loaded first; the game starts as soon as that is done
+var game;
+SAVE.ready().then(() => { game = new Phaser.Game(config); });

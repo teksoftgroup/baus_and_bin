@@ -1,7 +1,16 @@
-// Progress saved in the browser (localStorage). No server needed.
+// Progress saved in the browser. No server needed, but it is ready for one.
+//  - localStorage is the fast, synchronous copy the game reads and writes all the time.
+//  - IndexedDB is the durable copy (more room, harder for the browser to clear). Every write is mirrored to it a moment later.
+//    At start-up SAVE.ready() compares the two and keeps the newer one, so an older localStorage-only save is migrated.
+//  - Every write bumps a revision number. SAVE.uploader (set later, when there is a backend) is called with the newest
+//    revision that was not uploaded yet: see the "backend hook" below.
 var SAVE = {
     KEY: 'baus_and_bin_save_v1',
+    META_KEY: 'baus_and_bin_meta_v1',     // {rev, updatedAt, deviceId, syncedRev}: small, so it is also kept in localStorage
+    DB_NAME: 'baus_and_bin',
     data: null,
+    meta: null,
+    uploader: null,                       // backend hook: async function(record) -> true when the server has it
 
     defaults(){
         return {coins: 0, highScore: 0, kills: 0, pilot: 'baus', musicVolume: 0.6, sfxVolume: 0.8,
@@ -46,7 +55,126 @@ var SAVE = {
 
     write(){
         try{ localStorage.setItem(this.KEY, JSON.stringify(this.data)); }catch(e){}
+        var m = this.getMeta();
+        m.rev++; m.updatedAt = Date.now();
+        this.saveMeta();
+        this.scheduleFlush();
     },
+
+    // ---------- revision info (which device, which version, what the server already has) ----------
+    getMeta(){
+        if(this.meta) return this.meta;
+        var m = null;
+        try{ m = JSON.parse(localStorage.getItem(this.META_KEY)); }catch(e){}
+        if(!m || typeof m !== 'object') m = {};
+        m.rev = m.rev | 0; m.updatedAt = +m.updatedAt || 0; m.syncedRev = m.syncedRev | 0;
+        if(!m.deviceId) m.deviceId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        return this.meta = m;
+    },
+
+    saveMeta(){
+        try{ localStorage.setItem(this.META_KEY, JSON.stringify(this.meta)); }catch(e){}
+    },
+
+    // ---------- IndexedDB (every call is safe: if the browser has no IndexedDB we just keep using localStorage) ----------
+    db(){
+        if(this.dbPromise) return this.dbPromise;
+        this.dbPromise = new Promise(resolve => {
+            try{
+                var req = indexedDB.open(this.DB_NAME, 1);
+                req.onupgradeneeded = () => { req.result.createObjectStore('saves', {keyPath: 'slot'}); };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = req.onblocked = () => resolve(null);
+            }catch(e){ resolve(null); }
+        });
+        return this.dbPromise;
+    },
+
+    idbGet(slot){
+        return this.db().then(db => !db ? null : new Promise(resolve => {
+            try{
+                var r = db.transaction('saves').objectStore('saves').get(slot);
+                r.onsuccess = () => resolve(r.result || null);
+                r.onerror = () => resolve(null);
+            }catch(e){ resolve(null); }
+        }));
+    },
+
+    idbPut(record){
+        return this.db().then(db => !db ? false : new Promise(resolve => {
+            try{
+                var tx = db.transaction('saves', 'readwrite');
+                tx.objectStore('saves').put(record);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = tx.onabort = () => resolve(false);
+            }catch(e){ resolve(false); }
+        }));
+    },
+
+    // what is stored (and what a backend would receive)
+    record(){
+        var m = this.getMeta();
+        return {slot: 'main', data: this.data, rev: m.rev, updatedAt: m.updatedAt, deviceId: m.deviceId, syncedRev: m.syncedRev};
+    },
+
+    scheduleFlush(){
+        if(this.flushTimer) return;
+        this.flushTimer = setTimeout(() => this.flush(), 800);        // many writes in a second become one
+    },
+
+    flush(){
+        clearTimeout(this.flushTimer); this.flushTimer = null;
+        if(!this.data) return Promise.resolve();
+        return this.idbPut(this.record()).then(() => this.syncNow());
+    },
+
+    // call once before the game starts: loads the durable copy and keeps whichever of the two copies is newer
+    ready(){
+        var self = this;
+        var work = this.idbGet('main').then(rec => {
+            var m = self.getMeta(), local = null;
+            try{ local = localStorage.getItem(self.KEY); }catch(e){}
+            if(rec && rec.data && (rec.updatedAt > m.updatedAt || (!local && rec.updatedAt >= m.updatedAt))){
+                // the durable copy is newer (or localStorage was cleared): bring it back
+                try{ localStorage.setItem(self.KEY, JSON.stringify(rec.data)); }catch(e){}
+                m.rev = rec.rev | 0; m.updatedAt = rec.updatedAt; m.syncedRev = Math.max(m.syncedRev, rec.syncedRev | 0);
+                self.saveMeta();
+            }
+            else if(local){
+                // localStorage is newer, or this is an old save that was never copied: copy it over
+                if(!m.updatedAt){ m.updatedAt = Date.now(); m.rev = Math.max(m.rev, 1); self.saveMeta(); }
+                var parsed = null;
+                try{ parsed = JSON.parse(local); }catch(e){}
+                if(parsed){ var r = self.record(); r.data = parsed; return self.idbPut(r); }
+            }
+        }).catch(() => {});
+        // a stuck database must never keep the game from starting
+        var timeout = new Promise(resolve => setTimeout(resolve, 2500));
+        if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});     // ask the browser not to clear it
+        document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && self.flushTimer) self.flush(); });
+        window.addEventListener('pagehide', () => { if(self.flushTimer) self.flush(); });
+        return Promise.race([work, timeout]);
+    },
+
+    // ---------- backend hook ----------
+    // Later: SAVE.uploader = async record => { const r = await fetch('/api/save', {method: 'POST', body: JSON.stringify(record)}); return r.ok; };
+    // The record has the whole save in `data`, plus rev / updatedAt / deviceId so the server can resolve conflicts between devices.
+    syncNow(){
+        var m = this.getMeta();
+        if(!this.uploader || this.syncing || m.rev <= m.syncedRev || !navigator.onLine) return Promise.resolve(false);
+        this.syncing = true;
+        var rec = this.record();
+        return Promise.resolve().then(() => this.uploader(rec)).then(ok => {
+            if(ok){
+                m.syncedRev = Math.max(m.syncedRev, rec.rev);
+                this.saveMeta();
+                return this.idbPut(this.record());
+            }
+        }).catch(() => {}).then(() => { this.syncing = false; return true; });
+    },
+
+    // the whole save as text (for a manual backup, or to send to a server by hand)
+    exportJSON(){ return JSON.stringify(this.record(), null, 1); },
 
     reset(){
         this.data = this.defaults();
