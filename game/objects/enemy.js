@@ -4,7 +4,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
         super(scene, x, y, def.texture);
         this.typeKey = typeKey;
         this.def = def;
-        this.hp = def.hp + (def.hp > 1 && def.move !== 'boss' ? scene.hpBonus : 0);
+        this.hp = def.hp + (def.hp > 1 && def.move !== 'boss' && def.move !== 'genboss' ? scene.hpBonus : 0);
         this.maxHp = this.hp;
         this.age = 0;
         this.state = null;
@@ -14,7 +14,12 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
         if(def.scale) this.setScale(def.scale);
         if(def.randomFrame) this.setFrame(Phaser.Math.Between(0, def.frames - 1));       // a few rock shapes
         else if(def.frame) this.play(def.texture + '_anim');
-        if(def.round)   // circular hit box centred on the picture
+        if(def.gen){                    // generated boss: the sprite is placed by the middle of its body
+            var A = def.art;
+            this.setOrigin(A.ox / A.w, A.oy / A.h);
+            this.body.setCircle(A.r, A.ox - A.r, A.oy - A.r);
+        }
+        else if(def.round)   // circular hit box centred on the picture
             this.body.setCircle(def.body[0] / 2, (def.frame[0] - def.body[0]) / 2, (def.frame[1] - def.body[1]) / 2);
         else
             this.body.setSize(def.body[0], def.body[1]);
@@ -208,6 +213,9 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
                 }
             },
 
+            // Explorer's generated bosses (see bossgen.js)
+            genboss(e, time){ BossGen.behave(e, time); },
+
             // boss: slides in, bobs up and down, and uses the attacks of its current phase (see ENEMY_TYPES)
             boss(e, time){
                 var def = e.def, stopX = config.width - (def.stopFromRight || 170);
@@ -294,7 +302,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
         if(!this.active) return;                  // the behavior may have destroyed it (a mine blowing up)
 
         var move = this.def.move;
-        if(move === 'boss' || move === 'follow') return;
+        if(move === 'boss' || move === 'genboss' || move === 'follow') return;
 
         // left the screen: just remove it, no penalty (a worm waits until its whole body has left)
         var margin = move === 'worm' ? this.def.segments * this.def.spacing + 80 : this.displayWidth;

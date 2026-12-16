@@ -234,12 +234,15 @@ class ExplorerManager extends LevelManager{
     startBoss(){
         var scene = this.scene, n = this.bossCount++;
         this.bossSpawned = true;
-        var key = EXPLORER.bosses[n % EXPLORER.bosses.length];
-        scene.spawnBoss(key);
-        var mult = 1 + 0.3 * Math.floor(n / EXPLORER.bosses.length) + 0.12 * n;    // each boss is tougher than the last
+        // every boss is new: built from a random seed out of the boss kit (see bossgen.js)
+        var made = BossGen.make(scene, Phaser.Math.Between(1, 2147483000));
+        scene.spawnBoss(made.key);
+        var def = ENEMY_TYPES[made.key];
+        scene.boss.x = config.width + (def.art.w - def.art.ox) + 40;           // start fully off screen
+        var mult = 1 + 0.15 * n;                                                // each boss is tougher than the last
         scene.boss.hp = scene.boss.maxHp = Math.round(scene.boss.hp * mult);
         scene.powerups.spawn('charge', config.width + 20, Phaser.Math.Between(160, config.height - 160));
-        this.banner("WARNING", "BOSS INCOMING", 1800);
+        this.banner("WARNING", made.name, 1800);
     }
 
     bossDown(){

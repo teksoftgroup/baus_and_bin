@@ -454,6 +454,10 @@ class GameScene extends Phaser.Scene{
                 var sx = seg.x, sy = seg.y;
                 this.time.delayedCall(60 + i * 70, () => new Explosion(this, sx, sy, 0.9));
             });
+            if(enemy.def.gen) enemy.def.art.tips.concat(enemy.def.art.eyes).forEach((pt, i) => {       // arms and eyes blow up one by one
+                var wx = enemy.x + pt.x - enemy.def.art.ox, wy = enemy.y + pt.y - enemy.def.art.oy;
+                this.time.delayedCall(80 + i * 90, () => new Explosion(this, wx, wy, 0.9));
+            });
             this.boss = null;
             this.bossBar.destroy();
             this.clearHazards(enemy);

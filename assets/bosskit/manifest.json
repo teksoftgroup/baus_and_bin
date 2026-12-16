@@ -1,0 +1,1174 @@
+{
+ "palettes": {
+  "stone": {
+   "fill": "#9a948e",
+   "shade": "#6f8790",
+   "light": "#cfcac4"
+  },
+  "purple": {
+   "fill": "#c23ad8",
+   "shade": "#86209c",
+   "light": "#e88af5"
+  },
+  "green": {
+   "fill": "#5cc23a",
+   "shade": "#36862a",
+   "light": "#a6ea86"
+  },
+  "red": {
+   "fill": "#e0463a",
+   "shade": "#9c2a22",
+   "light": "#f6968a"
+  },
+  "blue": {
+   "fill": "#3f7fe0",
+   "shade": "#24509c",
+   "light": "#93bdf4"
+  },
+  "orange": {
+   "fill": "#f28c2a",
+   "shade": "#b05a14",
+   "light": "#ffc683"
+  }
+ },
+ "bodies": [
+  {
+   "id": "rock",
+   "file": "bodies/rock_{palette}.png",
+   "tinted": true,
+   "size": [
+    256,
+    256
+   ],
+   "center": [
+    128,
+    130
+   ],
+   "eyes": [
+    {
+     "type": "pair",
+     "points": [
+      [
+       98,
+       112
+      ],
+      [
+       158,
+       112
+      ]
+     ],
+     "scale": 1.0
+    },
+    {
+     "type": "cyclops",
+     "points": [
+      [
+       128.0,
+       102.0
+      ]
+     ],
+     "scale": 1.4
+    },
+    {
+     "type": "triple",
+     "points": [
+      [
+       94,
+       118
+      ],
+      [
+       162,
+       118
+      ],
+      [
+       128.0,
+       85.0
+      ]
+     ],
+     "scale": 0.8
+    }
+   ],
+   "mouth": {
+    "at": [
+     128,
+     168
+    ],
+    "scale": 1.0
+   },
+   "arms": [
+    [
+     34,
+     134,
+     180
+    ],
+    [
+     222,
+     134,
+     0
+    ],
+    [
+     58,
+     200,
+     140
+    ],
+    [
+     198,
+     200,
+     40
+    ],
+    [
+     70,
+     64,
+     215
+    ],
+    [
+     186,
+     64,
+     -35
+    ]
+   ],
+   "top": [
+    128,
+    38
+   ],
+   "radius": 95
+  },
+  {
+   "id": "blob",
+   "file": "bodies/blob_{palette}.png",
+   "tinted": true,
+   "size": [
+    256,
+    256
+   ],
+   "center": [
+    128,
+    130
+   ],
+   "eyes": [
+    {
+     "type": "pair",
+     "points": [
+      [
+       98,
+       115
+      ],
+      [
+       158,
+       115
+      ]
+     ],
+     "scale": 1.0
+    },
+    {
+     "type": "cyclops",
+     "points": [
+      [
+       128.0,
+       105.0
+      ]
+     ],
+     "scale": 1.4
+    },
+    {
+     "type": "triple",
+     "points": [
+      [
+       94,
+       121
+      ],
+      [
+       162,
+       121
+      ],
+      [
+       128.0,
+       88.0
+      ]
+     ],
+     "scale": 0.8
+    }
+   ],
+   "mouth": {
+    "at": [
+     128,
+     168
+    ],
+    "scale": 1.0
+   },
+   "arms": [
+    [
+     38,
+     140,
+     180
+    ],
+    [
+     218,
+     140,
+     0
+    ],
+    [
+     62,
+     202,
+     135
+    ],
+    [
+     194,
+     202,
+     45
+    ],
+    [
+     128,
+     220,
+     90
+    ]
+   ],
+   "top": [
+    128,
+    46
+   ],
+   "radius": 92
+  },
+  {
+   "id": "squid",
+   "file": "bodies/squid_{palette}.png",
+   "tinted": true,
+   "size": [
+    256,
+    256
+   ],
+   "center": [
+    128,
+    130
+   ],
+   "eyes": [
+    {
+     "type": "pair",
+     "points": [
+      [
+       100,
+       124
+      ],
+      [
+       156,
+       124
+      ]
+     ],
+     "scale": 1.0
+    },
+    {
+     "type": "cyclops",
+     "points": [
+      [
+       128.0,
+       114.0
+      ]
+     ],
+     "scale": 1.4
+    },
+    {
+     "type": "triple",
+     "points": [
+      [
+       96,
+       130
+      ],
+      [
+       160,
+       130
+      ],
+      [
+       128.0,
+       98.8
+      ]
+     ],
+     "scale": 0.8
+    }
+   ],
+   "mouth": {
+    "at": [
+     128,
+     180
+    ],
+    "scale": 0.8
+   },
+   "arms": [
+    [
+     92,
+     208,
+     105
+    ],
+    [
+     118,
+     212,
+     95
+    ],
+    [
+     138,
+     212,
+     85
+    ],
+    [
+     164,
+     208,
+     75
+    ],
+    [
+     60,
+     160,
+     160
+    ],
+    [
+     196,
+     160,
+     20
+    ]
+   ],
+   "top": [
+    128,
+    24
+   ],
+   "radius": 96
+  },
+  {
+   "id": "crystal",
+   "file": "bodies/crystal_{palette}.png",
+   "tinted": true,
+   "size": [
+    256,
+    256
+   ],
+   "center": [
+    128,
+    130
+   ],
+   "eyes": [
+    {
+     "type": "pair",
+     "points": [
+      [
+       108,
+       122
+      ],
+      [
+       148,
+       122
+      ]
+     ],
+     "scale": 0.8
+    },
+    {
+     "type": "cyclops",
+     "points": [
+      [
+       128.0,
+       112.0
+      ]
+     ],
+     "scale": 1.12
+    },
+    {
+     "type": "triple",
+     "points": [
+      [
+       104,
+       128
+      ],
+      [
+       152,
+       128
+      ],
+      [
+       128.0,
+       104.0
+      ]
+     ],
+     "scale": 0.64
+    }
+   ],
+   "mouth": {
+    "at": [
+     128,
+     162
+    ],
+    "scale": 0.7
+   },
+   "arms": [
+    [
+     42,
+     118,
+     190
+    ],
+    [
+     214,
+     118,
+     -10
+    ],
+    [
+     52,
+     172,
+     150
+    ],
+    [
+     206,
+     172,
+     30
+    ]
+   ],
+   "top": [
+    128,
+    30
+   ],
+   "radius": 100
+  },
+  {
+   "id": "jelly",
+   "file": "bodies/jelly_{palette}.png",
+   "tinted": true,
+   "size": [
+    256,
+    256
+   ],
+   "center": [
+    128,
+    130
+   ],
+   "eyes": [
+    {
+     "type": "pair",
+     "points": [
+      [
+       100,
+       104
+      ],
+      [
+       156,
+       104
+      ]
+     ],
+     "scale": 1.0
+    },
+    {
+     "type": "cyclops",
+     "points": [
+      [
+       128.0,
+       94.0
+      ]
+     ],
+     "scale": 1.4
+    },
+    {
+     "type": "triple",
+     "points": [
+      [
+       96,
+       110
+      ],
+      [
+       160,
+       110
+      ],
+      [
+       128.0,
+       78.8
+      ]
+     ],
+     "scale": 0.8
+    }
+   ],
+   "mouth": {
+    "at": [
+     128,
+     140
+    ],
+    "scale": 0.85
+   },
+   "arms": [
+    [
+     56,
+     160,
+     110
+    ],
+    [
+     92,
+     166,
+     97
+    ],
+    [
+     128,
+     166,
+     90
+    ],
+    [
+     164,
+     166,
+     83
+    ],
+    [
+     200,
+     160,
+     70
+    ]
+   ],
+   "top": [
+    128,
+    58
+   ],
+   "radius": 92
+  },
+  {
+   "id": "urchin",
+   "file": "bodies/urchin_{palette}.png",
+   "tinted": true,
+   "size": [
+    256,
+    256
+   ],
+   "center": [
+    128,
+    130
+   ],
+   "eyes": [
+    {
+     "type": "pair",
+     "points": [
+      [
+       102,
+       118
+      ],
+      [
+       154,
+       118
+      ]
+     ],
+     "scale": 0.9
+    },
+    {
+     "type": "cyclops",
+     "points": [
+      [
+       128.0,
+       108.0
+      ]
+     ],
+     "scale": 1.26
+    },
+    {
+     "type": "triple",
+     "points": [
+      [
+       98,
+       124
+      ],
+      [
+       158,
+       124
+      ],
+      [
+       128.0,
+       94.6
+      ]
+     ],
+     "scale": 0.72
+    }
+   ],
+   "mouth": {
+    "at": [
+     128,
+     162
+    ],
+    "scale": 0.85
+   },
+   "arms": [
+    [
+     48,
+     130,
+     180
+    ],
+    [
+     208,
+     130,
+     0
+    ],
+    [
+     72,
+     188,
+     130
+    ],
+    [
+     184,
+     188,
+     50
+    ]
+   ],
+   "top": [
+    128,
+    50
+   ],
+   "radius": 84
+  },
+  {
+   "id": "armored",
+   "file": "bodies/armored_{palette}.png",
+   "tinted": true,
+   "size": [
+    256,
+    256
+   ],
+   "center": [
+    128,
+    130
+   ],
+   "eyes": [
+    {
+     "type": "pair",
+     "points": [
+      [
+       100,
+       106
+      ],
+      [
+       156,
+       106
+      ]
+     ],
+     "scale": 1.0
+    },
+    {
+     "type": "cyclops",
+     "points": [
+      [
+       128.0,
+       96.0
+      ]
+     ],
+     "scale": 1.4
+    },
+    {
+     "type": "triple",
+     "points": [
+      [
+       96,
+       112
+      ],
+      [
+       160,
+       112
+      ],
+      [
+       128.0,
+       80.8
+      ]
+     ],
+     "scale": 0.8
+    }
+   ],
+   "mouth": {
+    "at": [
+     128,
+     146
+    ],
+    "scale": 0.9
+   },
+   "arms": [
+    [
+     34,
+     140,
+     185
+    ],
+    [
+     222,
+     140,
+     -5
+    ],
+    [
+     60,
+     196,
+     140
+    ],
+    [
+     196,
+     196,
+     40
+    ],
+    [
+     52,
+     84,
+     210
+    ],
+    [
+     204,
+     84,
+     -30
+    ]
+   ],
+   "top": [
+    128,
+    44
+   ],
+   "radius": 94
+  }
+ ],
+ "eyes": [
+  {
+   "id": "angry",
+   "file": "eyes/angry.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "round",
+   "file": "eyes/round.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "reptile",
+   "file": "eyes/reptile.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "glow",
+   "file": "eyes/glow.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "compound",
+   "file": "eyes/compound.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "sleepy",
+   "file": "eyes/sleepy.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "spiral",
+   "file": "eyes/spiral.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "bloodshot",
+   "file": "eyes/bloodshot.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  },
+  {
+   "id": "visor",
+   "file": "eyes/visor.png",
+   "size": [
+    80,
+    80
+   ],
+   "pivot": [
+    40,
+    44
+   ],
+   "mirrorForRight": true
+  }
+ ],
+ "mouths": [
+  {
+   "id": "fangs",
+   "file": "mouths/fangs.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  },
+  {
+   "id": "zigzag",
+   "file": "mouths/zigzag.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  },
+  {
+   "id": "roar",
+   "file": "mouths/roar.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  },
+  {
+   "id": "frown",
+   "file": "mouths/frown.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  },
+  {
+   "id": "mandibles",
+   "file": "mouths/mandibles.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  },
+  {
+   "id": "lamprey",
+   "file": "mouths/lamprey.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  },
+  {
+   "id": "stitched",
+   "file": "mouths/stitched.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  },
+  {
+   "id": "smug",
+   "file": "mouths/smug.png",
+   "size": [
+    128,
+    72
+   ],
+   "pivot": [
+    64,
+    38
+   ]
+  }
+ ],
+ "arms": [
+  {
+   "id": "tentacle",
+   "file": "arms/tentacle_{palette}.png",
+   "tinted": true,
+   "kind": "organic",
+   "size": [
+    179,
+    56
+   ],
+   "pivot": [
+    7,
+    23
+   ],
+   "tip": [
+    172.3,
+    13.8
+   ]
+  },
+  {
+   "id": "curl",
+   "file": "arms/curl_{palette}.png",
+   "tinted": true,
+   "kind": "organic",
+   "size": [
+    119,
+    84
+   ],
+   "pivot": [
+    10,
+    27
+   ],
+   "tip": [
+    72.8,
+    68.4
+   ]
+  },
+  {
+   "id": "claw",
+   "file": "arms/claw_{palette}.png",
+   "tinted": true,
+   "kind": "organic",
+   "size": [
+    207,
+    56
+   ],
+   "pivot": [
+    6,
+    32
+   ],
+   "tip": [
+    200,
+    29
+   ]
+  },
+  {
+   "id": "bugleg",
+   "file": "arms/bugleg_{palette}.png",
+   "tinted": true,
+   "kind": "organic",
+   "size": [
+    182,
+    84
+   ],
+   "pivot": [
+    10,
+    44
+   ],
+   "tip": [
+    176,
+    78
+   ]
+  },
+  {
+   "id": "cannon",
+   "file": "arms/cannon_{palette}.png",
+   "tinted": true,
+   "kind": "weapon",
+   "size": [
+    176,
+    56
+   ],
+   "pivot": [
+    5,
+    28
+   ],
+   "tip": [
+    171,
+    28
+   ]
+  },
+  {
+   "id": "mace",
+   "file": "arms/mace_{palette}.png",
+   "tinted": true,
+   "kind": "weapon",
+   "size": [
+    190,
+    90
+   ],
+   "pivot": [
+    5,
+    45
+   ],
+   "tip": [
+    185,
+    45
+   ]
+  },
+  {
+   "id": "bone",
+   "file": "arms/bone_{palette}.png",
+   "tinted": true,
+   "kind": "organic",
+   "size": [
+    201,
+    55
+   ],
+   "pivot": [
+    9,
+    21
+   ],
+   "tip": [
+    195.9,
+    31.2
+   ]
+  },
+  {
+   "id": "wing",
+   "file": "arms/wing_{palette}.png",
+   "tinted": true,
+   "kind": "organic",
+   "size": [
+    172,
+    116
+   ],
+   "pivot": [
+    8,
+    73
+   ],
+   "tip": [
+    164,
+    9
+   ]
+  },
+  {
+   "id": "laser",
+   "file": "arms/laser_{palette}.png",
+   "tinted": true,
+   "kind": "weapon",
+   "size": [
+    206,
+    40
+   ],
+   "pivot": [
+    5,
+    20
+   ],
+   "tip": [
+    201,
+    20
+   ]
+  }
+ ],
+ "tops": [
+  {
+   "id": "crown",
+   "file": "tops/crown.png",
+   "tinted": false,
+   "size": [
+    114,
+    62
+   ],
+   "pivot": [
+    57,
+    57
+   ]
+  },
+  {
+   "id": "horns",
+   "file": "tops/horns.png",
+   "tinted": false,
+   "size": [
+    142,
+    82
+   ],
+   "pivot": [
+    71,
+    75
+   ]
+  },
+  {
+   "id": "antenna",
+   "file": "tops/antenna_{palette}.png",
+   "tinted": true,
+   "size": [
+    120,
+    91
+   ],
+   "pivot": [
+    60,
+    84
+   ]
+  },
+  {
+   "id": "crest",
+   "file": "tops/crest_{palette}.png",
+   "tinted": true,
+   "size": [
+    134,
+    88
+   ],
+   "pivot": [
+    67,
+    77
+   ]
+  },
+  {
+   "id": "horn",
+   "file": "tops/horn.png",
+   "tinted": false,
+   "size": [
+    42,
+    98
+   ],
+   "pivot": [
+    21,
+    89
+   ]
+  }
+ ],
+ "notes": {
+  "coords": "All coordinates are 1x pixels of the PNG. @2x files are the same layout at double size.",
+  "arms": "Arms are drawn pointing right (+x) from 'pivot'. Rotate to slot angle (deg, 0=right, 90=down). For slots pointing left (cos<0) mirror horizontally first so the shaded/sucker side stays down. 'tip' is the end-effector (muzzle for weapons).",
+  "eyes": "Eyes are drawn as the viewer's LEFT eye; mirror horizontally when placed right of body centre.",
+  "tops": "Pivot is the bottom centre; place on body 'top' anchor.",
+  "draw_order": [
+   "arms",
+   "body",
+   "eyes",
+   "mouth",
+   "top"
+  ]
+ }
+}
