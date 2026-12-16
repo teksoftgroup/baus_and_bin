@@ -5,6 +5,7 @@ class GameOverScene extends Phaser.Scene{
 
     init(data){
         this.explorer = data.explorer || null;          // set in Explorer mode: {ly, best, newBest, discovered}
+        this.leaving = false;                           // scenes are reused
         this.finalScore = data.score || 0;
         this.won = !!data.win;
         this.newRecord = this.finalScore > SAVE.data.highScore;
@@ -36,7 +37,7 @@ class GameOverScene extends Phaser.Scene{
         });
 
         // missions of this run
-        var my = H * 0.70;
+        var my = H * 0.665;
         this.add.bitmapText(W / 2, my, "pixelFont", "MISSIONS", 16).setOrigin(0.5).setScale(1.2).setTint(0x58d68d);
         (r.missions || []).forEach((m, i) => {
             this.add.bitmapText(W / 2, my + 22 + i * 20, "pixelFont",
@@ -46,26 +47,25 @@ class GameOverScene extends Phaser.Scene{
         var counts = {};
         (r.perks || []).forEach(k => counts[k] = (counts[k] || 0) + 1);
         var perkNames = Object.keys(counts).map(k => PERKS[k].name + (counts[k] > 1 ? " X" + counts[k] : ""));
-        this.add.bitmapText(W / 2, H * 0.855, "pixelFont", perkNames.length ? "PERKS: " + perkNames.join(", ") : "", 16)
+        this.add.bitmapText(W / 2, H * 0.80, "pixelFont", perkNames.length ? "PERKS: " + perkNames.join(", ") : "", 16)
             .setOrigin(0.5).setScale(0.75).setAlpha(0.8).setMaxWidth(W * 0.95 / 0.75);
-        this.add.bitmapText(W / 2, H * 0.89, "pixelFont", "SCORE " + zeroPad(this.finalScore, 8) + "     ENERGY " + SAVE.data.coins, 16).setOrigin(0.5).setScale(1).setAlpha(0.85);
+        this.add.bitmapText(W / 2, H * 0.845, "pixelFont", "SCORE " + zeroPad(this.finalScore, 8) + "     ENERGY " + SAVE.data.coins, 16).setOrigin(0.5).setScale(1).setAlpha(0.85);
 
-        // buttons (stone style)
-        var by = H * 0.945;
-        uiButton(this, W / 2 - 150, by, 250, 52, "FLY AGAIN", null, {noInput: true, textScale: 1.9});
-        uiButton(this, W / 2 + 150, by, 250, 52, "PLANETARIUM", null, {noInput: true, textScale: 1.5});
-        var againRect = new Phaser.Geom.Rectangle(W / 2 - 275, by - 25, 250, 50), planetRect = new Phaser.Geom.Rectangle(W / 2 + 25, by - 25, 250, 50);
-        var again = () => this.scene.start('gamescene', {mode: 'explorer'});
-        var planets = () => this.scene.start('planetariumscene', {back: 'titlescene'});
+        // buttons (stone style), kept well off the bottom edge: phones keep that strip for their own gestures
+        var by = H * 0.905, ready = false;
+        var go = fn => () => { if(ready && !this.leaving){ this.leaving = true; fn(); } };
+        var again = go(() => this.scene.start('gamescene', {mode: 'explorer'}));
+        var planets = go(() => this.scene.start('planetariumscene', {back: 'titlescene'}));
+        var menu = go(() => this.scene.start('titlescene'));
+        uiButton(this, 177, by, 220, 52, "FLY AGAIN", again, {textScale: 1.7});
+        uiButton(this, 424, by, 250, 52, "PLANETARIUM", planets, {textScale: 1.4});
+        uiButton(this, 641, by, 160, 52, "MENU", menu, {textScale: 1.6});
         this.time.delayedCall(600, () => {                  // so a held fire button doesn't skip this screen
+            ready = true;
             this.input.keyboard.once('keydown-SPACE', again);
             this.input.keyboard.once('keydown-ENTER', again);
             this.input.keyboard.once('keydown-P', planets);
-            this.input.keyboard.once('keydown-ESC', () => this.scene.start('titlescene'));
-            this.input.on('pointerup', p => {
-                if(againRect.contains((p.x - MENU_X), p.y)) again();
-                else if(planetRect.contains((p.x - MENU_X), p.y)) planets();
-            });
+            this.input.keyboard.once('keydown-ESC', menu);
         });
     }
 

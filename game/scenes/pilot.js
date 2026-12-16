@@ -33,9 +33,9 @@ class PilotScene extends Phaser.Scene{
             this.cards[key] = cx;
         });
 
-        uiButton(this, 80, 574, 124, 44, "BACK", () => this.back(), {textScale: 1.5});
-        uiButton(this, MENU_W/2 + 210, 574, 300, 44, IS_TOUCH ? "UPGRADE SHOP" : "U = UPGRADE SHOP", () => this.openShop(), {textScale: 1.3});
-        this.add.bitmapText(MENU_W/2 - 70, 562, "pixelFont", IS_TOUCH ? "TAP A PILOT TO START" : "LEFT/RIGHT + ENTER TO START", 16)
+        uiButton(this, 80, 552, 124, 44, "BACK", () => this.back(), {textScale: 1.5});
+        uiButton(this, MENU_W/2 + 210, 552, 300, 44, IS_TOUCH ? "UPGRADE SHOP" : "U = UPGRADE SHOP", () => this.openShop(), {textScale: 1.3});
+        this.add.bitmapText(MENU_W/2 - 70, 540, "pixelFont", IS_TOUCH ? "TAP A PILOT TO START" : "LEFT/RIGHT + ENTER TO START", 16)
             .setOrigin(0.5, 0).setScale(1.2);
 
         var kb = this.input.keyboard;
