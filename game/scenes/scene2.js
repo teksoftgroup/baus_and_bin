@@ -449,7 +449,7 @@ class GameScene extends Phaser.Scene{
 
         if(isBoss){
             // the boss always drops a heart and a shield
-            for(var c = 0; c < 10 + 3 * this.levels.def.stageIndex; c++) this.powerups.spawnCoin(enemy.x + Phaser.Math.Between(-50, 50), enemy.y + Phaser.Math.Between(-70, 70));
+            for(var c = 0; c < 6 + 2 * this.levels.def.stageIndex; c++) this.powerups.spawnCoin(enemy.x + Phaser.Math.Between(-50, 50), enemy.y + Phaser.Math.Between(-70, 70));
             this.powerups.spawn('heart', enemy.x, enemy.y - 30);
             this.powerups.spawn('shield', enemy.x, enemy.y + 30);
             if(enemy.tailSegs) enemy.tailSegs.forEach((seg, i) => {         // the tail blows up bit by bit

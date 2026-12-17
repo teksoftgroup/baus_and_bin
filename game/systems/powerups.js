@@ -63,8 +63,12 @@ class PowerUpManager{
     // ----- coins -----
     dropCoins(enemy){
         if(this.scene.noCoins) return;          // no energy pellets down on a planet
-        var tough = enemy.def.hp > 1, S = POWERUP_SETTINGS;
-        var n = tough ? 1 + (Math.random() < S.coinChanceTough ? 1 : 0) : (Math.random() < S.coinChance ? 1 : 0);
+        var hp = enemy.def.hp, S = POWERUP_SETTINGS, n;
+        if(enemy.typeKey === 'wormseg') return;                   // a worm pays once (its head), not for every part of its body
+        if(enemy.typeKey === 'worm') n = S.coinsWorm;
+        else if(hp >= 4) n = 1;                                   // the big ones always pay a little
+        else if(hp > 1) n = Math.random() < S.coinChanceTough ? 1 : 0;
+        else n = Math.random() < S.coinChance ? 1 : 0;
         for(var i = 0; i < n; i++)
             this.spawnCoin(enemy.x + i * 14, enemy.y + (i ? 10 : 0));
     }

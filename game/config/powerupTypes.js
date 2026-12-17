@@ -30,8 +30,9 @@ var POWERUP_SETTINGS = {
     weaponKeys: ['triple', 'twin', 'bounce', 'rapid'],   // the shot upgrades: only one at a time, with a rest in between
     weaponRest: 30000,      // ms after one drops before another can
     spreadBossDamage: 0.5,  // triple / double / bounce beams hit a boss at half strength (they are for crowds, not for bosses)
-    coinChance: 0.25,       // an easy enemy drops an energy pellet this often
-    coinChanceTough: 0.25, // a tough one drops a second pellet this often (it always drops one)
+    coinChance: 0.2,        // an easy enemy (1 hp) drops an energy pellet this often
+    coinChanceTough: 0.45,  // a tougher one (2 or 3 hp) drops one this often; the biggest (4+ hp) always drop one
+    coinsWorm: 3,           // the cave worm pays this much in total (only its head drops, not every part of the body)
     maxShield: 3,
     shieldPerPickup: 1,
     rapidDelay: 110,        // ms between beams while rapid fire is on

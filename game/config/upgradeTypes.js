@@ -1,12 +1,12 @@
 // ---- Permanent upgrades, bought in the shop with energy pellets (saved as `coins`) ----
 //  key  : name in the save file     max : number of levels     cost : price of each next level
 var UPGRADES = [
-    {key: 'damage',   name: 'BEAM POWER',  max: 4, cost: [25, 50, 90, 140],  desc: '+0.5 DAMAGE PER LEVEL'},
-    {key: 'fire',     name: 'FIRE RATE',   max: 4, cost: [20, 45, 80, 120],  desc: 'HOLD SPACE TO AUTO-FIRE, FASTER EACH LEVEL'},
-    {key: 'speed',    name: 'SHIP SPEED',  max: 4, cost: [20, 40, 70, 110],  desc: '+10% SPEED PER LEVEL'},
-    {key: 'lives',    name: 'EXTRA LIFE',  max: 3, cost: [60, 110, 180],     desc: '+1 LIFE AT THE START AND +1 MAX LIVES'},
-    {key: 'shield',   name: 'SHIELD SIZE', max: 2, cost: [40, 90],           desc: '+1 MAX SHIELD CHARGE'},
-    {key: 'duration', name: 'POWER TIME',  max: 3, cost: [30, 60, 100],      desc: 'POWER-UPS LAST 20% LONGER PER LEVEL'}
+    {key: 'damage',   name: 'BEAM POWER',  max: 4, cost: [40, 80, 145, 225],  desc: '+0.5 DAMAGE PER LEVEL'},
+    {key: 'fire',     name: 'FIRE RATE',   max: 4, cost: [30, 70, 130, 190],  desc: 'HOLD SPACE TO AUTO-FIRE, FASTER EACH LEVEL'},
+    {key: 'speed',    name: 'SHIP SPEED',  max: 4, cost: [30, 65, 110, 175],  desc: '+10% SPEED PER LEVEL'},
+    {key: 'lives',    name: 'EXTRA LIFE',  max: 3, cost: [95, 175, 290],     desc: '+1 LIFE AT THE START AND +1 MAX LIVES'},
+    {key: 'shield',   name: 'SHIELD SIZE', max: 2, cost: [65, 145],           desc: '+1 MAX SHIELD CHARGE'},
+    {key: 'duration', name: 'POWER TIME',  max: 3, cost: [50, 95, 160],      desc: 'POWER-UPS LAST 20% LONGER PER LEVEL'}
 ];
 
 // ---- Pilots ----  `apply` tweaks the stats computed from upgrades

@@ -27,14 +27,14 @@ class StationShopScene extends Phaser.Scene{
 
         // the goods
         this.items = [
-            {name: 'REPAIR', desc: 'GET ONE LIFE BACK', icon: 6, cost: 10, can: () => gs.lives < gs.stats.maxLives, full: 'LIVES FULL',
+            {name: 'REPAIR', desc: 'GET ONE LIFE BACK', icon: 6, cost: 18, can: () => gs.lives < gs.stats.maxLives, full: 'LIVES FULL',
              buy: () => { gs.lives++; }},
-            {name: 'SHIELDS', desc: 'REFILL ALL SHIELDS', icon: 0, cost: 6, can: () => gs.powerups.shield < gs.stats.maxShield, full: 'SHIELDS FULL',
+            {name: 'SHIELDS', desc: 'REFILL ALL SHIELDS', icon: 0, cost: 10, can: () => gs.powerups.shield < gs.stats.maxShield, full: 'SHIELDS FULL',
              buy: () => { gs.powerups.shield = gs.stats.maxShield; }}
         ];
         this.stock.perks.forEach(p => {
             var perk = PERKS[p.key];
-            this.items.push({name: perk.name, desc: perk.desc, icon: perk.frame * 2, cost: 16 + 4 * gs.perkLevel(p.key), perk: true,
+            this.items.push({name: perk.name, desc: perk.desc, icon: perk.frame * 2, cost: 30 + 8 * gs.perkLevel(p.key), perk: true,
                 can: () => !p.sold && gs.perkLevel(p.key) < perk.max, get full(){ return p.sold ? 'SOLD' : 'MAXED'; },
                 buy: () => { p.sold = true; L.applyPerk(p.key); }});
         });
