@@ -13,6 +13,8 @@ class MapScene extends Phaser.Scene{
         this.to = data.to;                   // next level index, or LEVELS.length when arriving at Earth 2.0
         this.maxLevel = SAVE.maxPlayableLevel();     // farthest level you may pick (start mode)
         this.choice = SAVE.nextLevel();              // level to play (start mode): the next one you haven't cleared
+        this.view = !!data.view;                     // opened from the pause menu: just look at the map, then close
+        if(this.view){ this.choice = Phaser.Math.Clamp(data.current | 0, 0, LEVELS.length - 1); this.maxLevel = this.choice; }
         this.busy = false;
         this.leaving = false;        // scenes are reused, so reset every visit
         this.ring = null;
@@ -54,6 +56,7 @@ class MapScene extends Phaser.Scene{
         this.refresh();
 
         var kb = this.input.keyboard;
+        if(this.view){ kb.on('keydown-ESC', () => this.go()); kb.on('keydown-BACKSPACE', () => this.go()); }
         kb.on('keydown-LEFT',  () => this.pickStage(-1));
         kb.on('keydown-RIGHT', () => this.pickStage(1));
         kb.on('keydown-ENTER', () => this.go());
@@ -151,6 +154,16 @@ class MapScene extends Phaser.Scene{
         this.bob.stop();
         this.ship.setPosition(a.x, a.y - 30).setRotation(left ? ang - Math.PI : ang).setFlipX(left);
         var T = 2300;
+        // safety net: if the flight does not finish by itself, put the rocket on its planet and let the player continue
+        this.time.delayedCall(800 + T + 2500, () => {
+            if(!this.busy) return;
+            console.error('The map flight did not finish; skipping it.');
+            this.tweens.killTweensOf(this.ship);
+            this.ship.setPosition(b.x, b.y - 30).setRotation(0).setFlipX(false);
+            this.busy = false;
+            this.refresh();
+            this.updatePanel();
+        });
         this.time.delayedCall(800, () => {
             playSfx(this.flySound, 0.7);
             // sparks behind the rocket while it flies
@@ -193,7 +206,7 @@ class MapScene extends Phaser.Scene{
         this.right = uiButton(this, x + w - 30, by, 46, 50, ">", null, {noInput: true, depth: 6, textScale: 2.2});
 
         // back to the title (only when picking a level at the start of a run)
-        if(this.mode === 'start'){
+        if(this.mode === 'start' && !this.view){
             this.titleRect = new Phaser.Geom.Rectangle(344, 14, 120, 44);          // just right of the text panel (Earth 2.0 is in the top-right corner)
             uiButton(this, 344 + 60, 14 + 22, 120, 44, "TITLE", null, {noInput: true, depth: 6, textScale: 1.3});
             this.input.keyboard.on('keydown-ESC', () => this.toTitle());
@@ -207,7 +220,7 @@ class MapScene extends Phaser.Scene{
         this.input.on('pointerup', (p) => {
             if(this.leaving || this.busy || this.time.now - this.openedAt < 600) return;
             if(this.mode === 'start'){
-                if(this.titleRect.contains(p.x - MENU_X, p.y)) return this.toTitle();
+                if(this.titleRect && this.titleRect.contains(p.x - MENU_X, p.y)) return this.toTitle();
                 // tapping a planet you may play selects it
                 var mx = p.x - MENU_X;
                 for(var li = 0; li <= this.maxLevel; li++){
@@ -225,7 +238,7 @@ class MapScene extends Phaser.Scene{
     updatePanel(){
         var st, lv, story = "";
         var total = LEVELS.length;
-        var showArrows = this.mode === 'start' && this.maxLevel > 0;
+        var showArrows = this.mode === 'start' && this.maxLevel > 0 && !this.view;
         var canLeft = showArrows && this.choice > 0, canRight = showArrows && this.choice < this.maxLevel;
         this.left.setVisible(canLeft); this.right.setVisible(canRight);
 
@@ -237,9 +250,14 @@ class MapScene extends Phaser.Scene{
             story = got
                 ? (got >= 3 ? "CLEARED WITH 3 STARS!  REPLAY IT JUST FOR FUN." : "CLEARED WITH " + got + " OF 3 STARS.  REPLAY IT WITHOUT LOSING A LIFE FOR 3 STARS!")
                 : (lv.levelInStage === 0 ? st.story : "THE JOURNEY CONTINUES...") + "  EARTH 2.0 IS " + Math.round(LIGHT_YEARS * (LEVELS.length - this.choice) / LEVELS.length) + " LIGHT YEARS AWAY.";
-            this.btnUi.setLabel(got ? "REPLAY" : "START");
+            this.btnUi.setLabel(this.view ? "BACK" : (got ? "REPLAY" : "START"));
             this.btnUi.setVisible(true);
-            this.hint.text = showArrows ? (IS_TOUCH ? "TAP < > OR A PLANET TO PICK A LEVEL" : "LEFT/RIGHT PICK A LEVEL   ENTER START") : (IS_TOUCH ? "" : "PRESS ENTER");
+            if(this.view){
+                this.t3.text = "YOU ARE HERE.  EARTH 2.0 IS " + Math.round(LIGHT_YEARS * (LEVELS.length - this.choice) / LEVELS.length) + " LIGHT YEARS AWAY.";
+                this.hint.text = IS_TOUCH ? "TAP TO CLOSE" : "PRESS ENTER OR ESC TO CLOSE";
+                story = this.t3.text;
+            }
+            else this.hint.text = showArrows ? (IS_TOUCH ? "TAP < > OR A PLANET TO PICK A LEVEL" : "LEFT/RIGHT PICK A LEVEL   ENTER START") : (IS_TOUCH ? "" : "PRESS ENTER");
         }
         else{
             var cleared = LEVELS[this.from], arrived = this.to >= total;
@@ -269,7 +287,7 @@ class MapScene extends Phaser.Scene{
     pickStage(d){ this.pickLevel(this.choice + d); }
 
     pickLevel(level){
-        if(this.mode !== 'start' || this.busy || this.leaving) return;
+        if(this.mode !== 'start' || this.view || this.busy || this.leaving) return;
         var c = Phaser.Math.Clamp(level, 0, this.maxLevel);
         if(c === this.choice) return;
         this.choice = c;
@@ -283,7 +301,7 @@ class MapScene extends Phaser.Scene{
     }
 
     toTitle(){
-        if(this.leaving || this.busy || this.mode !== 'start') return;
+        if(this.leaving || this.busy || this.mode !== 'start' || this.view) return;
         this.leaving = true;
         this.scene.start('titlescene');
     }
@@ -291,6 +309,11 @@ class MapScene extends Phaser.Scene{
     go(){
         if(this.busy || this.leaving) return;
         this.leaving = true;
+        if(this.view){                       // from the pause menu: close and go back to it
+            this.scene.stop();
+            this.scene.resume(this.parentKey);
+            return;
+        }
         if(this.mode === 'start'){
             // a level you already cleared is replayed on its own (for the stars), then you come back here
             this.scene.start('gamescene', {startIndex: this.choice, replay: (SAVE.data.stars[this.choice] || 0) > 0});

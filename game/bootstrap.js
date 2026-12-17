@@ -52,4 +52,35 @@ var config = {
 
 // the durable save (IndexedDB) is loaded first; the game starts as soon as that is done
 var game;
+protectLoop();
 SAVE.ready().then(() => { game = new Phaser.Game(config); });
+
+function protectLoop(){
+    var start = Phaser.Core.TimeStep.prototype.start;
+    Phaser.Core.TimeStep.prototype.start = function(cb){
+        start.call(this, cb);
+        guard(this.raf);
+    };
+}
+
+function guard(raf){
+    var original = raf.callback, lastShown = 0;
+    raf.callback = function(time){
+        try{ original.call(this, time); }
+        catch(err){
+            console.error(err);
+            var now = Date.now();
+            if(now - lastShown < 4000) return;               // one message at a time, not one per frame
+            lastShown = now;
+            var box = document.getElementById('game-error');
+            if(!box){
+                box = document.createElement('div'); box.id = 'game-error';
+                box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:98;background:rgba(120,0,0,0.85);color:#fff;font:11px monospace;padding:3px 6px;pointer-events:none;text-align:center';
+                document.body.appendChild(box);
+            }
+            box.textContent = 'OOPS: ' + String(err && err.message).slice(0, 120) + (err && err.stack ? ' (' + String(err.stack.split('\n')[1] || '').trim().split('/').pop() + ')' : '');
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 6000);
+        }
+    };
+}

@@ -25,6 +25,7 @@ class OptionsScene extends Phaser.Scene{
             this.rows.unshift({type: 'button', label: 'RESUME', action: () => this.close()});
             this.rows.push({type: 'button', label: 'INSPECT ROCKET', action: () => this.openRocket()});
             var gs = this.scene.get(this.parentKey);
+            if(gs && !gs.explorer && gs.levels) this.rows.push({type: 'button', label: 'MAP', action: () => this.openMap()});
             if(gs && gs.explorer && gs.levels.missions) this.rows.push({type: 'button', label: 'MISSIONS', action: () => this.openMissions()});
             if(gs && gs.explorer) { this.rows.push({type: 'button', label: 'STAR CHART', action: () => this.openChart()}); this.rows.push({type: 'button', label: 'ELEMENTS', action: () => this.openElements()}); }
             this.rows.push({type: 'button', label: 'QUIT TO TITLE', quit: true, action: () => this.quit()});
@@ -128,6 +129,14 @@ class OptionsScene extends Phaser.Scene{
     openRocket(){
         this.scene.pause();
         this.scene.launch('rocketscene', {parent: 'optionsscene', game: this.parentKey});
+    }
+
+    // the journey map (story mode): where you are on the way to Earth 2.0
+    openMap(){
+        var gs = this.scene.get(this.parentKey);
+        this.scene.pause();
+        this.scene.launch('mapscene', {mode: 'start', view: true, parent: 'optionsscene', current: gs.levels.index});
+        this.scene.bringToTop('mapscene');
     }
 
     openMissions(){

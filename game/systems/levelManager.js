@@ -127,7 +127,8 @@ class LevelManager{
         if(d.boss) SAVE.data.stagesUnlocked = Math.max(SAVE.data.stagesUnlocked, Math.min(d.stageIndex + 1, STAGES.length - 1));
         SAVE.write();
 
-        if(scene.replayOnly){          // replaying one cleared level: bonus banner, then back to the map
+        // (replaying the last level is different: it plays the ending again, so the way to Earth 2.0 is never lost)
+        if(scene.replayOnly && this.index < LEVELS.length - 1){          // replaying one cleared level: bonus banner, then back to the map
             this.banner(title0(d), "BONUS +" + bonus, 2400, () => {
                 scene.gameEnded = true;
                 scene.scene.start('mapscene', {mode: 'start'});

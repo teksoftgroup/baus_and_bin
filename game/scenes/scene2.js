@@ -609,7 +609,12 @@ class GameScene extends Phaser.Scene{
             this.tweens.add({targets: flash, alpha: 1, duration: 400, onComplete: () => {
                 this.endHyperdrive();
                 flash.destroy();
-                done();
+                try{ done(); }
+                catch(err){                       // never leave the player on a white screen: say what went wrong and move on
+                    console.error('After hyperdrive:', err);
+                    this.add.bitmapText(config.width / 2, 80, "pixelFont", "OOPS: " + String(err.message).slice(0, 40), 16).setOrigin(0.5).setScale(1.5).setDepth(30).setTint(0xff6666);
+                    if(this.levels && this.levels.index >= LEVELS.length - 1) this.win();
+                }
             }});
         });
     }
@@ -664,10 +669,23 @@ class GameScene extends Phaser.Scene{
 
     // the journey map, shown on top of the paused game
     openMap(from, to, done){
-        this.events.once('mapclosed', done);
-        this.scene.pause();
-        this.scene.launch('mapscene', {mode: 'travel', parent: 'gamescene', from: from, to: to});
-        this.scene.bringToTop('mapscene');
+        var finished = false;
+        var once = () => { if(finished) return; finished = true; done(); };
+        this.events.once('mapclosed', once);
+        try{
+            this.scene.pause();
+            this.scene.launch('mapscene', {mode: 'travel', parent: 'gamescene', from: from, to: to});
+            this.scene.bringToTop('mapscene');
+        }
+        catch(err){ console.error('Map failed to open:', err); this.events.off('mapclosed', once); this.scene.resume(); return once(); }
+        // safety net: if the map never shows up (an error while it was starting), do not leave the player on a blank screen
+        setTimeout(() => {
+            if(finished || this.scene.isActive('mapscene')) return;
+            console.error('The map did not open; carrying on.');
+            this.events.off('mapclosed', once);
+            this.scene.resume();
+            once();
+        }, 2500);
     }
 
     openShop(done){

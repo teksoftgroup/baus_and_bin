@@ -36,14 +36,47 @@ class ElementsScene extends Phaser.Scene{
         mg.lineStyle(2, 0xffffff, 0.8).strokeRoundedRect(mx, my + 2, mw, 14, 5);
         EARTH2_LEVELS.slice(1, 5).forEach(l => mg.lineStyle(2, 0xffffff, 0.6).lineBetween(mx + mw * l.at, my + 2, mx + mw * l.at, my + 16));
 
-        // ----- the tiles: a 6 x 4 grid, the table's new row -----
+        // ----- the tiles: a 6 x 4 grid per page, and as many pages as it takes -----
         this.tiles = [];
-        var cols = 6, tw = 78, th = 78, gap = 8, gx = 32, gy = 134;
+        this.pageObjs = [];
+        this.perPage = 24; this.cols = 6;
+        this.pages = Math.ceil(ELEMENTS.length / this.perPage);
         this.selected = this.focus !== undefined && this.focus !== null ? this.focus : Math.max(0, ELEMENTS.findIndex((e, i) => this.found.indexOf(i) < 0));
-        ELEMENTS.forEach((el, i) => {
-            var x = gx + (i % cols) * (tw + gap) + tw / 2, y = gy + Math.floor(i / cols) * (th + gap) + th / 2;
+        this.page = Math.floor(this.selected / this.perPage);
+        this.sel = this.add.graphics().setDepth(5);
+        this.detail = [];
+        this.pageLabel = this.add.bitmapText(290, 506, "pixelFont", "", 16).setOrigin(0.5).setScale(1.2).setDepth(3);
+        if(this.pages > 1){
+            this.prevBtn = uiButton(this, 32 + 40, 506, 80, 34, "<", () => this.turn(-1), {textScale: 1.6});
+            this.nextBtn = uiButton(this, 32 + 6 * 86 - 8 - 40, 506, 80, 34, ">", () => this.turn(1), {textScale: 1.6});
+        }
+        this.buildPage();
+        this.drawDetail();
+
+        var kb = this.input.keyboard;
+        kb.on('keydown-LEFT', () => this.moveSel(-1));
+        kb.on('keydown-RIGHT', () => this.moveSel(1));
+        kb.on('keydown-UP', () => this.moveSel(-this.cols));
+        kb.on('keydown-DOWN', () => this.moveSel(this.cols));
+        kb.on('keydown-PAGEUP', () => this.turn(-1));
+        kb.on('keydown-PAGEDOWN', () => this.turn(1));
+        kb.on('keydown-Q', () => this.turn(-1));
+        kb.on('keydown-E', () => this.turn(1));
+        ['ESC', 'ENTER', 'SPACE'].forEach(k => kb.on('keydown-' + k, () => this.close()));
+        uiButton(this, W / 2, H - 38, 200, 46, "BACK", () => this.close(), {textScale: 1.6});
+    }
+
+    // draws the tiles of the current page
+    buildPage(){
+        this.pageObjs.forEach(o => o.destroy());
+        this.pageObjs = [];
+        this.tiles = [];
+        var tw = 78, th = 78, gap = 8, gx = 32, gy = 134, from = this.page * this.perPage, gotHere = 0;
+        for(var i = from; i < Math.min(ELEMENTS.length, from + this.perPage); i++){
+            var el = ELEMENTS[i], k = i - from;
+            var x = gx + (k % this.cols) * (tw + gap) + tw / 2, y = gy + Math.floor(k / this.cols) * (th + gap) + th / 2;
             var got = this.found.indexOf(i) >= 0, objs;
-            if(got) objs = elementTile(this, x, y, tw, th, el, 2);
+            if(got){ objs = elementTile(this, x, y, tw, th, el, 2); gotHere++; }
             else{                                          // not found yet: a dark tile with the number only
                 var g = this.add.graphics().setDepth(2);
                 g.fillStyle(0x0b1230, 0.8).fillRoundedRect(x - tw / 2, y - th / 2, tw, th, 6);
@@ -52,24 +85,30 @@ class ElementsScene extends Phaser.Scene{
                         this.add.bitmapText(x, y + 2, "pixelFont", "?", 16).setOrigin(0.5).setScale(2.6).setDepth(3).setTint(0x3a4468)];
             }
             var zone = this.add.zone(x - tw / 2, y - th / 2, tw, th).setOrigin(0, 0).setInteractive({useHandCursor: true});
-            zone.on('pointerdown', () => { this.selected = i; this.drawDetail(); });
-            this.tiles.push({x: x, y: y, w: tw, h: th});
-        });
-        this.sel = this.add.graphics().setDepth(5);
-        this.detail = [];
-        this.drawDetail();
+            zone.on('pointerdown', (idx => () => { this.selected = idx; this.drawDetail(); })(i));
+            this.pageObjs.push(zone);
+            objs.forEach(o => this.pageObjs.push(o));
+            this.tiles[i] = {x: x, y: y, w: tw, h: th};
+        }
+        var count = Math.min(this.perPage, ELEMENTS.length - from);
+        this.pageLabel.setText("PAGE " + (this.page + 1) + " OF " + this.pages + "     " + gotHere + "/" + count + " FOUND");
+        if(this.prevBtn){ this.prevBtn.setEnabled(this.page > 0); this.nextBtn.setEnabled(this.page < this.pages - 1); }
+    }
 
-        var kb = this.input.keyboard;
-        kb.on('keydown-LEFT', () => this.moveSel(-1));
-        kb.on('keydown-RIGHT', () => this.moveSel(1));
-        kb.on('keydown-UP', () => this.moveSel(-cols));
-        kb.on('keydown-DOWN', () => this.moveSel(cols));
-        ['ESC', 'ENTER', 'SPACE'].forEach(k => kb.on('keydown-' + k, () => this.close()));
-        uiButton(this, W / 2, H - 38, 200, 46, "BACK", () => this.close(), {textScale: 1.6});
+    // flip a page: the selection moves to the same spot on the new page
+    turn(d){
+        var np = Phaser.Math.Clamp(this.page + d, 0, this.pages - 1);
+        if(np === this.page) return;
+        this.selected = Phaser.Math.Clamp(this.selected + d * this.perPage, np * this.perPage, Math.min(ELEMENTS.length, (np + 1) * this.perPage) - 1);
+        this.page = np;
+        this.buildPage();
+        this.drawDetail();
     }
 
     moveSel(d){
         this.selected = Phaser.Math.Clamp(this.selected + d, 0, ELEMENTS.length - 1);
+        var np = Math.floor(this.selected / this.perPage);
+        if(np !== this.page){ this.page = np; this.buildPage(); }          // walking off the edge of a page turns it
         this.drawDetail();
     }
 
