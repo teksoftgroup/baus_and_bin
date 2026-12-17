@@ -11,6 +11,7 @@ var EXPLORER = {
     scanRange: 70,            // how close to the planet's edge the ship must be to scan it
     scanSeconds: 1.6,
     surfaceSeconds: 45,       // how long a visit to a planet lasts
+    cometOreChance: 0.33,
     orePerElement: 8          // rare ores needed to refine a new element
 };
 
@@ -37,6 +38,7 @@ class ExplorerManager extends LevelManager{
             this.galaxies = [];
             this.nextGalaxyIn = 2;
             for(var gi = 0; gi < 2; gi++) this.spawnGalaxy(Phaser.Math.Between(150, config.width - 150));    // the void is not empty at the start
+            if(this.comet) this.dropCometOre(this.comet);
             this.comet = null;
             this.blackHole = null; this.dive = null; this.surface = null;
             scene.noCoins = false;
@@ -386,7 +388,7 @@ class ExplorerManager extends LevelManager{
         if(scene.backdrop && scene.backdrop.nebula) list.push(scene.backdrop.nebula);
         this.planets.forEach(q => { list.push(q.img, q.mark, q.ring); q.moons.forEach(m => list.push(m.img)); });
         this.galaxies.forEach(g => list.push(g));
-        if(this.comet) list.push(this.comet);
+        if(this.comet){ list.push(this.comet); if(this.comet.ore) list.push(this.comet.ore.glow, this.comet.ore.gem); }
         if(this.blackHole) list.push(this.blackHole.gfx, this.blackHole.warn);
         return list.filter(o => o && o.visible);
     }
@@ -461,6 +463,12 @@ class ExplorerManager extends LevelManager{
         var ex = SAVE.data.explorer;
         this.oreText.setText("ORE " + ex.ore + "/" + EXPLORER.orePerElement + "    TAKE OFF IN " + Math.max(0, Math.ceil(EXPLORER.surfaceSeconds - this.surfaceT)));
         if(this.surfaceT >= EXPLORER.surfaceSeconds) this.endSurface();
+    }
+
+    dropCometOre(c){
+        if(!c.ore) return;
+        this.scene.tweens.killTweensOf([c.ore.glow, c.ore.gem]);
+        c.ore.glow.destroy(); c.ore.gem.destroy(); c.ore = null;
     }
 
     gotOre(){
@@ -656,12 +664,35 @@ class ExplorerManager extends LevelManager{
                 .setScale(sc).setDepth(-7.5).setRotation(Math.atan2(vy, vx)).setAlpha(0);
             img.vx = vx; img.vy = vy;
             scene.tweens.add({targets: img, alpha: 0.95, duration: 1200});
+            // about one comet in three carries rare ore in its head: fly into the glowing crystal
+            if(Math.random() < EXPLORER.cometOreChance){
+                var kind = Phaser.Math.Between(0, 2), col = [0x7fe0ff, 0xff8ae0, 0xffe26a][kind];
+                img.ore = {
+                    n: Math.random() < 0.3 ? 2 : 1,
+                    glow: scene.add.circle(0, 0, 30, col, 0.35).setDepth(0.6),
+                    gem: scene.add.star(0, 0, 4, 5, 13, col).setStrokeStyle(2, 0xffffff).setDepth(0.7)
+                };
+                scene.tweens.add({targets: img.ore.glow, alpha: 0.12, scale: 1.4, duration: 600, yoyo: true, repeat: -1});
+                scene.tweens.add({targets: img.ore.gem, angle: 360, duration: 2400, repeat: -1});
+            }
             this.comet = img;
             return;
         }
         var c = this.comet;
         c.x += c.vx * dt; c.y += c.vy * dt;
-        if(c.x < -c.displayWidth - 40 || c.y < -80 || c.y > config.height + 80){ c.destroy(); this.comet = null; }
+        if(c.ore){
+            // the head is the leading end of the picture
+            var hx = c.x + Math.cos(c.rotation) * c.displayWidth * 0.4, hy = c.y + Math.sin(c.rotation) * c.displayWidth * 0.4;
+            c.ore.glow.setPosition(hx, hy); c.ore.gem.setPosition(hx, hy);
+            c.ore.glow.setAlpha(Math.min(c.ore.glow.alpha, c.alpha));
+            var ship = scene.ship;
+            if(ship && ship.active && this.state === 'playing' && Phaser.Math.Distance.Between(ship.x, ship.y, hx, hy) < 50){
+                var n = c.ore.n;
+                this.dropCometOre(c);
+                for(var i = 0; i < n; i++) this.gotOre();
+            }
+        }
+        if(c.x < -c.displayWidth - 40 || c.y < -80 || c.y > config.height + 80){ this.dropCometOre(c); c.destroy(); this.comet = null; }
     }
 
     // ----- real places: passing one shows its name and a fact (see game/config/places.js) -----
