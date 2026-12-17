@@ -280,11 +280,9 @@ class PowerUpManager{
         });
     }
 
-    // a line of help in the lower middle of the screen
+    // a line of help: a neon frame that slides up from the bottom (same time on screen as the old text: about 2.9 s)
     hint(text){
-        var t = this.scene.add.bitmapText(config.width / 2, config.height - 70, 'pixelFont', text, 16)
-            .setOrigin(0.5).setScale(1.6).setDepth(15).setTint(0x7fe0ff);
-        this.scene.tweens.add({targets: t, alpha: 0, delay: 2200, duration: 700, onComplete: () => t.destroy()});
+        Neon.frame(this.scene, [{text: text, scale: 1.4, tint: 0x7fe0ff, maxWidth: config.width * 0.85}], 0x7fe0ff, null, 2100);
     }
 
     popup(text, x, y){

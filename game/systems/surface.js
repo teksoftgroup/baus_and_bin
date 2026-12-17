@@ -43,7 +43,11 @@ class Surface {
         cv = this.canvas('cloud', 256, 60); ctx = cv.getContext('2d'); ctx.fillStyle = sky.cloud; ctx.globalAlpha = 0.7;
         for(var c = 0; c < 5; c++){
             var cx = c * 51 + 10 + rnd() * 20, cy = 18 + rnd() * 24;
-            for(var k = 0; k < 4; k++){ ctx.beginPath(); ctx.ellipse(cx + k * 9, cy + (k % 2) * 3, 16 + rnd() * 8, 6 + rnd() * 3, 0, 0, 6.283); ctx.fill(); }
+            for(var k = 0; k < 4; k++){
+                var rx = 16 + rnd() * 8, ry = 6 + rnd() * 3;
+                // drawn again one tile to the left and right, so a cloud that crosses the edge continues on the other side (no cut-off)
+                for(var wrap = -256; wrap <= 256; wrap += 256){ ctx.beginPath(); ctx.ellipse(cx + k * 9 + wrap, cy + (k % 2) * 3, rx, ry, 0, 0, 6.283); ctx.fill(); }
+            }
         }
         this.clouds = scene.add.tileSprite(0, 70, W, 120, this.add('cloud', cv)).setOrigin(0, 0).setTileScale(2).setDepth(-9.85).setAlpha(0.9);
 

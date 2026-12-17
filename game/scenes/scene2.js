@@ -57,6 +57,7 @@ class GameScene extends Phaser.Scene{
 
         this.lives = this.stats.startLives;
         this.score = 0;
+        this.s67 = null; this.show67 = false; this.neonActive = false; this.neonQueue = [];      // for the 67! flash (game/systems/neon.js)
         this.invulnerable = false;
         this.attackHoldUntil = 0;       // enemies stop shooting until this time (while you are dead / flying back in)
         this.gameEnded = false;
@@ -367,6 +368,7 @@ class GameScene extends Phaser.Scene{
         this.coinLabel.text = "ENERGY " + SAVE.data.coins;
         if(this.levels && this.explorer) this.levelLabel.text = (this.distance || 0).toFixed(1) + " LY";
         else if(this.levels) this.levelLabel.text = "STAGE " + (this.levels.def.stageIndex + 1) + "-" + (this.levels.def.levelInStage + 1);
+        Neon.sixtySeven(this);
     }
 
     // shield count sits just left of the heart: dim at 0, bright when you have some

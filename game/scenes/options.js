@@ -14,7 +14,7 @@ class OptionsScene extends Phaser.Scene{
     create(){
         centerMenu(this);
         this.add.rectangle(0, 0, MENU_W, config.height, 0x000000, 0.8).setOrigin(0, 0);
-        this.add.bitmapText(MENU_W/2, 90, "pixelFont", this.inGame ? "PAUSED" : "OPTIONS", 16).setOrigin(0.5, 0).setScale(4);
+        this.title = this.add.bitmapText(MENU_W/2, 90, "pixelFont", this.inGame ? "PAUSED" : "OPTIONS", 16).setOrigin(0.5, 0).setScale(4);
 
         // rows: sliders and buttons
         this.rows = [
@@ -25,8 +25,9 @@ class OptionsScene extends Phaser.Scene{
             this.rows.unshift({type: 'button', label: 'RESUME', action: () => this.close()});
             this.rows.push({type: 'button', label: 'INSPECT ROCKET', action: () => this.openRocket()});
             var gs = this.scene.get(this.parentKey);
+            if(gs && gs.explorer && gs.levels.missions) this.rows.push({type: 'button', label: 'MISSIONS', action: () => this.openMissions()});
             if(gs && gs.explorer) { this.rows.push({type: 'button', label: 'STAR CHART', action: () => this.openChart()}); this.rows.push({type: 'button', label: 'ELEMENTS', action: () => this.openElements()}); }
-            this.rows.push({type: 'button', label: 'QUIT TO TITLE', action: () => this.quit()});
+            this.rows.push({type: 'button', label: 'QUIT TO TITLE', quit: true, action: () => this.quit()});
         }
         else{
             this.rows.push({type: 'button', label: 'RESET PROGRESS', danger: true, action: () => this.askReset()});
@@ -34,12 +35,13 @@ class OptionsScene extends Phaser.Scene{
         }
 
         this.gfx = this.add.graphics();
-        var tight = this.rows.length > 6;          // the Explorer pause menu has seven rows: pack them closer
-        this.rowY = tight ? 142 : 190; this.rowH = tight ? 56 : 64;
-        this.rowTop = i => this.rowY + i * this.rowH + (this.rows[i].back ? 26 : 0);       // the BACK row gets a top margin
-        this.labels = this.rows.map((row, i) => row.back
-            ? this.add.bitmapText(MENU_W / 2, this.rowTop(i) + 20, "pixelFont", row.label, 16).setOrigin(0.5, 0).setScale(2.2)
-            : this.add.bitmapText(130, this.rowTop(i) + 20, "pixelFont", row.label, 16).setScale(1.8));
+        var tight = this.rows.length > 6;          // the Explorer pause menu has many rows: pack them closer
+        if(tight) this.title.y = 60;
+        this.rowY = tight ? 128 : 190; this.rowH = this.rows.length > 7 ? 50 : (tight ? 56 : 64);
+        this.rowTop = i => this.rowY + i * this.rowH + (this.rows[i].back || this.rows[i].quit ? 26 : 0);       // BACK and QUIT get a top margin
+        this.labels = this.rows.map((row, i) => (row.back || row.quit)
+            ? this.add.bitmapText(MENU_W / 2, this.rowTop(i) + (this.rowH - 8) / 2 - 10, "pixelFont", row.label, 16).setOrigin(0.5, 0).setScale(2.2)
+            : this.add.bitmapText(130, this.rowTop(i) + (this.rowH - 8) / 2 - 8, "pixelFont", row.label, 16).setScale(1.8));
 
         this.rows.forEach((row, i) => {
             var y = this.rowTop(i);
@@ -54,7 +56,7 @@ class OptionsScene extends Phaser.Scene{
             });
         });
 
-        this.add.bitmapText(MENU_W/2, 560, "pixelFont",
+        this.add.bitmapText(MENU_W/2, 572, "pixelFont",
             IS_TOUCH ? "TAP THE BARS TO CHANGE THE VOLUME" : "UP/DOWN CHOOSE   LEFT/RIGHT CHANGE   ENTER SELECT   ESC BACK", 16).setOrigin(0.5, 0).setScale(1.1).setAlpha(0.7);
 
         var kb = this.input.keyboard;
@@ -87,9 +89,10 @@ class OptionsScene extends Phaser.Scene{
         this.gfx.clear();
         this.rows.forEach((row, i) => {
             var y = this.rowTop(i), sel = i === this.selected;
-            if(row.back){          // green with a light edge, so it stands out from the dark rows
-                this.gfx.fillStyle(sel ? 0x2ea062 : 0x1f7a4a, 1).fillRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
-                this.gfx.lineStyle(3, sel ? 0xf1c40f : 0x8fe0b4, 1).strokeRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
+            if(row.back || row.quit){          // BACK and QUIT are red, set apart from the dark rows so they are not tapped by accident
+                var cols = [0x8e2424, 0xc23a3a, 0xff9a9a];        // the same red for both
+                this.gfx.fillStyle(sel ? cols[1] : cols[0], 1).fillRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
+                this.gfx.lineStyle(3, sel ? 0xf1c40f : cols[2], 1).strokeRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
                 this.labels[i].setTint(sel ? 0xf1c40f : 0xffffff);
                 return;
             }
@@ -125,6 +128,13 @@ class OptionsScene extends Phaser.Scene{
     openRocket(){
         this.scene.pause();
         this.scene.launch('rocketscene', {parent: 'optionsscene', game: this.parentKey});
+    }
+
+    openMissions(){
+        var gs = this.scene.get(this.parentKey);
+        this.scene.pause();
+        this.scene.launch('missionviewscene', {parent: 'optionsscene', missions: gs.levels.missions.list});
+        this.scene.bringToTop('missionviewscene');
     }
 
     openElements(){

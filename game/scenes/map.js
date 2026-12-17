@@ -192,6 +192,14 @@ class MapScene extends Phaser.Scene{
         this.left = uiButton(this, x + 30, by, 46, 50, "<", null, {noInput: true, depth: 6, textScale: 2.2});
         this.right = uiButton(this, x + w - 30, by, 46, 50, ">", null, {noInput: true, depth: 6, textScale: 2.2});
 
+        // back to the title (only when picking a level at the start of a run)
+        if(this.mode === 'start'){
+            this.titleRect = new Phaser.Geom.Rectangle(344, 14, 120, 44);          // just right of the text panel (Earth 2.0 is in the top-right corner)
+            uiButton(this, 344 + 60, 14 + 22, 120, 44, "TITLE", null, {noInput: true, depth: 6, textScale: 1.3});
+            this.input.keyboard.on('keydown-ESC', () => this.toTitle());
+            this.input.keyboard.on('keydown-BACKSPACE', () => this.toTitle());
+        }
+
         // Taps are handled with ONE scene-wide listener (the same way the story screen does, which works on iPad)
         // instead of tap zones. The arrows are checked by position; any other tap starts / continues.
         this.leftRect = new Phaser.Geom.Rectangle(x, by - 34, 62, 68);
@@ -199,6 +207,7 @@ class MapScene extends Phaser.Scene{
         this.input.on('pointerup', (p) => {
             if(this.leaving || this.busy || this.time.now - this.openedAt < 600) return;
             if(this.mode === 'start'){
+                if(this.titleRect.contains(p.x - MENU_X, p.y)) return this.toTitle();
                 // tapping a planet you may play selects it
                 var mx = p.x - MENU_X;
                 for(var li = 0; li <= this.maxLevel; li++){
@@ -271,6 +280,12 @@ class MapScene extends Phaser.Scene{
             onComplete: () => { this.bob = this.tweens.add({targets: this.ship, y: '+=6', duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'}); }});
         this.refresh();
         this.updatePanel();
+    }
+
+    toTitle(){
+        if(this.leaving || this.busy || this.mode !== 'start') return;
+        this.leaving = true;
+        this.scene.start('titlescene');
     }
 
     go(){

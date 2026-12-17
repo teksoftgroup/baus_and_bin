@@ -104,7 +104,14 @@ class ExplorerManager extends LevelManager{
         scene.updateHud();
 
         var sub = this.kind === 'boss' ? 'WATCH OUT! A BIG ONE IS COMING' : this.def.name;
-        this.banner("SECTOR " + (n + 1), sub, first ? 2400 : 1800, () => { this.state = 'playing'; });
+        if(first){
+            // the start of a run: this run's missions, big and in the middle (the pause menu shows them again)
+            var head = [{text: "SECTOR 1   " + sub, scale: 1.3, tint: 0x9aa6c8, gap: 12}];
+            var lines = missionLines(this.missions.list, head);
+            lines.push({text: "PAUSE MENU: MISSIONS", scale: 1, tint: 0x9aa6c8, alpha: 0.8});
+            Neon.panel(scene, lines, 0x58d68d, 5200, () => { this.state = 'playing'; });
+        }
+        else this.banner("SECTOR " + (n + 1), sub, 1800, () => { this.state = 'playing'; });
     }
 
     // ----- run perks -----
@@ -135,14 +142,11 @@ class ExplorerManager extends LevelManager{
 
     // ----- missions -----
     createMissionHud(){
-        this.missionText = this.scene.add.bitmapText(8, 30, "pixelFont", "", 16).setScale(0.85).setAlpha(0.7).setDepth(11);
-        this.updateMissionHud();
+        // the missions are shown big in the middle of the screen when the run starts (see beginSector)
+        // and any time from the pause menu, so there is no small text in the corner any more
     }
 
-    updateMissionHud(){
-        var lines = this.missions.list.map(m => (m.done ? "DONE " : "") + m.type.text(m.target) + (m.done ? "" : " " + m.value + "/" + m.target));
-        this.missionText.setText(lines.join("\n"));
-    }
+    updateMissionHud(){}
 
     // the game scene reports what happens: kill, pellet, planet, boss, hit
     track(evt, data){
@@ -710,16 +714,13 @@ class ExplorerManager extends LevelManager{
         var scene = this.scene, p = q.place, W = config.width, c = PLACE_REGIONS[p.r].color;
         this.placeShowing = true;
         if(q.reward){ SAVE.data.coins += q.reward; SAVE.write(); scene.updateHud(); }
-        var y = config.height - 150;
-        var t1 = scene.add.bitmapText(W / 2, y, "pixelFont", "PASSING " + p.name, 16).setOrigin(0.5).setScale(2).setDepth(15).setTint(c);
-        var t2 = scene.add.bitmapText(W / 2, y + 30, "pixelFont", p.fact, 16).setOrigin(0.5).setScale(1).setDepth(15).setMaxWidth(W * 0.9);
-        var t3 = scene.add.bitmapText(W / 2, y + 54, "pixelFont", formatLY(p.ly) + (q.isNew ? "     NEW!  +" + q.reward + " ENERGY" : ""), 16)
-            .setOrigin(0.5).setScale(1.1).setDepth(15).setTint(q.isNew ? 0xf1c40f : 0x9aa6c8);
         if(q.isNew) playSfx(scene.upgradeSound, 0.4);
-        var all = [t1, t2, t3];
-        all.forEach(t => t.setAlpha(0));
-        scene.tweens.add({targets: all, alpha: 1, duration: 300});
-        scene.tweens.add({targets: all, alpha: 0, delay: 3300, duration: 500, onComplete: () => { all.forEach(t => t.destroy()); this.placeShowing = false; }});
+        // the message is a neon frame that slides up from the bottom, then back down (see game/systems/neon.js)
+        Neon.frame(scene, [
+            {text: "PASSING " + p.name, scale: 2, tint: c},
+            {text: p.fact, scale: 1, maxWidth: W * 0.8},
+            {text: formatLY(p.ly) + (q.isNew ? "     NEW!  +" + q.reward + " ENERGY" : ""), scale: 1.1, tint: q.isNew ? 0xf1c40f : 0x9aa6c8}
+        ], c, () => { this.placeShowing = false; });
     }
 
     // ----- new elements (see game/config/elements.js) -----

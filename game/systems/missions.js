@@ -40,3 +40,14 @@ class MissionTracker{
 
     text(m){ return m.type.text(m.target); }
 }
+
+// the text lines for a neon box that lists the missions: what to do, the progress and the reward, done ones in green
+function missionLines(list, head){
+    var lines = head || [];
+    lines.push({text: "MISSIONS", scale: 2.8, tint: 0x58d68d, gap: 14});
+    list.forEach(m => {
+        lines.push({text: (m.done ? "DONE   " : "") + m.type.text(m.target), scale: 1.6, tint: m.done ? 0x58d68d : 0xffffff, gap: 2});
+        lines.push({text: m.done ? "+" + m.reward + " ENERGY EARNED" : m.value + " / " + m.target + "     REWARD +" + m.reward + " ENERGY", scale: 1.1, tint: m.done ? 0x58d68d : 0x7fe0ff, alpha: m.done ? 0.8 : 1, gap: 14});
+    });
+    return lines;
+}
