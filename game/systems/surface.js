@@ -125,7 +125,7 @@ class Surface {
         this.clouds.tilePositionX += 5 * dt / 2;
         this.ground.tilePositionX += sp / 2;
         this.nextOre -= dt;
-        if(this.nextOre <= 0){ this.nextOre = Phaser.Math.FloatBetween(4, 7); this.spawnOre(); }
+        if(this.nextOre <= 0){ this.nextOre = Phaser.Math.FloatBetween(5, 8); this.spawnOre(); }
         this.ores = this.ores.filter(o => {
             o.img.x -= sp; o.glow.x = o.img.x;
             if(o.img.x < -40){ o.img.destroy(); o.glow.destroy(); return false; }

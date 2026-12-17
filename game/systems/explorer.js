@@ -11,7 +11,7 @@ var EXPLORER = {
     scanRange: 70,            // how close to the planet's edge the ship must be to scan it
     scanSeconds: 1.6,
     surfaceSeconds: 45,       // how long a visit to a planet lasts
-    orePerElement: 5          // rare ores needed to refine a new element
+    orePerElement: 8          // rare ores needed to refine a new element
 };
 
 class ExplorerManager extends LevelManager{
@@ -310,7 +310,6 @@ class ExplorerManager extends LevelManager{
         scene.updateHud();
         playSfx(scene.upgradeSound, 0.6);
         scene.enemyBullets.clear(true, true);
-        if(Math.random() < 0.6) scene.time.delayedCall(2600, () => this.findElement('THE BOSS CORE'));
         this.banner("SECTOR CLEAR!", "BONUS +" + (500 + 250 * (this.bossCount)), 2400, () => {
             // collect the pickups, then fly straight on into the next sector (no hyperdrive in the endless void)
             this.collectPhase(() => this.offerDock());
@@ -658,22 +657,10 @@ class ExplorerManager extends LevelManager{
             img.vx = vx; img.vy = vy;
             scene.tweens.add({targets: img, alpha: 0.95, duration: 1200});
             this.comet = img;
-            if(!this.cometHint && pickNewElement(SAVE.data.explorer.elements) !== null){
-                this.cometHint = true;
-                scene.powerups.hint("A COMET! FLY INTO ITS HEAD TO TAKE A SAMPLE");
-            }
             return;
         }
         var c = this.comet;
         c.x += c.vx * dt; c.y += c.vy * dt;
-        // fly into the comet's head to take a sample (it may hold a new element)
-        var ship = scene.ship, hr = c.displayWidth / 2 * 0.85, hx = c.x + Math.cos(c.rotation) * hr, hy = c.y + Math.sin(c.rotation) * hr;
-        if(!c.sampled && ship.active && !scene.inHyperdrive && Phaser.Math.Distance.Between(ship.x, ship.y, hx, hy) < 55){
-            c.sampled = true;
-            scene.tweens.add({targets: c, alpha: 0.3, duration: 400});
-            if(pickNewElement(SAVE.data.explorer.elements) !== null) this.findElement('A COMET SAMPLE');
-            else scene.powerups.hint("COMET SAMPLE TAKEN");
-        }
         if(c.x < -c.displayWidth - 40 || c.y < -80 || c.y > config.height + 80){ c.destroy(); this.comet = null; }
     }
 
@@ -807,8 +794,6 @@ class ExplorerManager extends LevelManager{
         scene.tweens.add({targets: [t1, t2, t3], alpha: 0, delay: 2400, duration: 700, onComplete: () => { t1.destroy(); t2.destroy(); t3.destroy(); }});
         // the planet glows briefly
         scene.tweens.add({targets: p.img, scale: p.img.scale * 1.08, duration: 300, yoyo: true});
-        // rarer planets are likelier to hold a new element
-        if(Math.random() < [0.1, 0.22, 0.45, 1][info.rarity]) scene.time.delayedCall(2800, () => this.findElement('SCANNING ' + info.name));
         // some planets show signs of life: you may land (a prompt you can ignore)
         if(info.life) scene.time.delayedCall(3300, () => this.offerLanding(p));
     }

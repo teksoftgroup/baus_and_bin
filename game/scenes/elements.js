@@ -98,7 +98,7 @@ class ElementsScene extends Phaser.Scene{
             d.push(this.add.bitmapText(px + pw / 2, py + 64, "pixelFont", "?", 16).setOrigin(0.5).setScale(6).setDepth(3).setTint(0x3a4468));
             say(py + 124, "ELEMENT " + el.z, 1.3, 0x7f8c8d);
             say(py + 160, "NOT FOUND YET", 1, 0xf1c40f);
-            say(py + 200, "SCAN PLANETS, FLY THROUGH COMETS AND DEFEAT BOSSES TO FIND NEW ELEMENTS", 0.9, 0xcfd8ff, 0.9);
+            say(py + 200, "LAND ON PLANETS WITH LIFE AND COLLECT RARE ORE. ENOUGH ORE MAKES A NEW ELEMENT", 0.9, 0xcfd8ff, 0.9);
         }
     }
 

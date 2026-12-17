@@ -26,7 +26,7 @@ class StationScene extends Phaser.Scene{
         this.add.bitmapText(W / 2, 300, "pixelFont", "LIFE ON EARTH 2.0:  " + st.level, 16).setOrigin(0.5, 0).setScale(1.6).setTint(0xf1c40f);
         this.add.bitmapText(W / 2, 330, "pixelFont", st.people + " MILLION PEOPLE BETTER OFF   " + found.length + "/" + ELEMENTS.length + " ELEMENTS", 16)
             .setOrigin(0.5, 0).setScale(1.05).setTint(0x58d68d);
-        var msg = fresh ? "SAMPLES DELIVERED: " + fresh + " NEW ELEMENT" + (fresh > 1 ? "S" : "") + " THIS RUN" : "NO NEW SAMPLES YET. SCAN PLANETS AND FLY INTO COMETS";
+        var msg = fresh ? "ELEMENTS MADE: " + fresh + " NEW ELEMENT" + (fresh > 1 ? "S" : "") + " THIS RUN" : "NO NEW ELEMENTS YET. LAND ON A PLANET AND MINE RARE ORE";
         this.add.bitmapText(W / 2, 358, "pixelFont", msg, 16).setOrigin(0.5, 0).setScale(1).setAlpha(0.9);
         var next = PLACES[placesReached(L.distance || 0)];
         if(next) this.add.bitmapText(W / 2, 380, "pixelFont", "NEXT STOP: " + next.name + ", " + formatLY(next.ly - (L.distance || 0)) + " TO GO", 16)
