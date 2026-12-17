@@ -6,6 +6,35 @@ var GALAXY_COLORS = [
 
 function galaxyTextureKey(seed){ return 'galaxy_' + seed; }
 
+// the cartoon comet in different colours: the blue picture with its hue turned (outline and white stay as they are)
+var COMET_KEYS = ['comet'];
+function makeCometTextures(textures){
+    var src = textures.get('comet').getSourceImage(), W = src.width, H = src.height;
+    textures.get('comet').setFilter(Phaser.Textures.FilterMode.LINEAR);          // smooth cartoon art, not chunky pixels
+    var variants = [['orange', 190], ['green', -80], ['purple', 75], ['pink', 125], ['yellow', -150]];
+    variants.forEach(function(v){
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var c = cv.getContext('2d'); c.drawImage(src, 0, 0);
+        var img = c.getImageData(0, 0, W, H), d = img.data;
+        for(var i = 0; i < d.length; i += 4){
+            if(d[i + 3] === 0) continue;
+            var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+            if(df < 0.04) continue;                                              // greys, black and white stay
+            var h = df === 0 ? 0 : (mx === r ? ((g - b) / df) % 6 : (mx === g ? (b - r) / df + 2 : (r - g) / df + 4)) * 60;
+            h = (h + v[1] + 720) % 360;
+            var s = mx === 0 ? 0 : df / mx, x = mx * s * (1 - Math.abs((h / 60) % 2 - 1)), m = mx - mx * s, o = mx * s, R, G, B;
+            if(h < 60){ R = o; G = x; B = 0; } else if(h < 120){ R = x; G = o; B = 0; } else if(h < 180){ R = 0; G = o; B = x; }
+            else if(h < 240){ R = 0; G = x; B = o; } else if(h < 300){ R = x; G = 0; B = o; } else { R = o; G = 0; B = x; }
+            d[i] = Math.round((R + m) * 255); d[i + 1] = Math.round((G + m) * 255); d[i + 2] = Math.round((B + m) * 255);
+        }
+        c.putImageData(img, 0, 0);
+        var key = 'comet_' + v[0];
+        textures.addCanvas(key, cv);
+        textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+        COMET_KEYS.push(key);
+    });
+}
+
 function makeGalaxyTexture(textures, seed){
     var key = galaxyTextureKey(seed);
     if(textures.exists(key)) return key;

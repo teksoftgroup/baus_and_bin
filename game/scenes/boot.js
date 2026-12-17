@@ -93,6 +93,8 @@ class BootScene extends Phaser.Scene{
         SAVE.load();
         ['portrait_baus', 'portrait_bin'].forEach(k => this.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR));     // smooth drawings, not pixel art
         this.createRecoloredShip();
+        this.createBossBullet();
+        makeCometTextures(this.textures);
         buildCaveProfile(this.textures);
         buildNebulae(this.textures);
         buildOrangePieces(this.textures);
@@ -102,6 +104,17 @@ class BootScene extends Phaser.Scene{
     }
 
     // Bin's ship: same drawing as the original, with the magenta body shifted to teal
+    // the boss bullet: a hot white centre, a red body and a soft red halo (one picture, no animation)
+    createBossBullet(){
+        var cv = document.createElement('canvas'); cv.width = cv.height = 24;
+        var c = cv.getContext('2d'), g = c.createRadialGradient(12, 12, 0, 12, 12, 12);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,235,220,1)'); g.addColorStop(0.36, 'rgba(255,60,40,1)');
+        g.addColorStop(0.55, 'rgba(230,20,20,0.75)'); g.addColorStop(0.8, 'rgba(255,20,20,0.22)'); g.addColorStop(1, 'rgba(255,0,0,0)');
+        c.fillStyle = g; c.fillRect(0, 0, 24, 24);
+        this.textures.addCanvas('enemy_bullet_boss', cv);
+        this.textures.get('enemy_bullet_boss').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+
     createRecoloredShip(){
         var src = this.textures.get('ship').getSourceImage();
         var cv = document.createElement('canvas');

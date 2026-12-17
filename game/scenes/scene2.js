@@ -126,9 +126,12 @@ class GameScene extends Phaser.Scene{
 
     launchBullet(x, y, angle, speed, scale){
         if(this.time.now < this.attackHoldUntil) return null;       // no shooting while you are respawning
-        var b = this.enemyBullets.create(x, y, 'enemy_bullet');
-        b.play('enemy_bullet_anim');
-        b.body.setCircle(5, 3, 3);
+        // a boss's bullets are red and glow (and pulse a little); the others keep the normal look
+        var bs = this.boss && this.boss.active ? this.boss : null;
+        var fromBoss = !!bs && Math.abs(x - bs.x) < bs.displayWidth * 0.7 + 60;
+        var b = this.enemyBullets.create(x, y, fromBoss ? 'enemy_bullet_boss' : 'enemy_bullet');
+        if(fromBoss){ b.body.setCircle(5, 7, 7); b.isBoss = true; b.baseScale = scale || 1; }
+        else{ b.play('enemy_bullet_anim'); b.body.setCircle(5, 3, 3); }
         if(scale) b.setScale(scale);
         b.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
         b.setDepth(2);
@@ -889,6 +892,7 @@ class GameScene extends Phaser.Scene{
             this.levels.update(delta);
 
         this.enemyBullets.getChildren().forEach(b => {
+            if(b.isBoss) b.setScale(b.baseScale * (1 + 0.14 * Math.sin(time / 80 + b.y)));        // the glow throbs
             if(b.x < -20 || b.x > config.width + 20 || b.y < -20 || b.y > config.height + 20)
                 b.destroy();
             else if(b.sineBorn !== undefined)       // snake bullets (Star Cruiser): swing up and down as they fly

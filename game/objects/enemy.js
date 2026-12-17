@@ -167,8 +167,10 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
             bossShip(e, time){
                 var def = e.def, scene = e.scene, stopX = config.width - 200;
                 if(e.x > stopX) return;
+                var changing = Enemy.enrage(e, time);
                 e.setVelocityX(0);
-                e.setVelocityY(Math.sin(e.age / 900) * (def.bob || 120));
+                e.setVelocityY(Math.sin(e.age / (e.enraged ? 700 : 900)) * (def.bob || 120));
+                if(changing) return;
 
                 var frac = e.hp / e.maxHp, phase = def.phases[def.phases.length - 1];
                 for(var i = 0; i < def.phases.length; i++){
@@ -236,8 +238,11 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
             boss(e, time){
                 var def = e.def, stopX = config.width - (def.stopFromRight || 170);
                 if(e.x > stopX) return;                       // still entering
+                var changing = Enemy.enrage(e, time);         // at half health it changes into its second phase
                 e.setVelocityX(0);
-                e.setVelocityY(Math.sin(e.age / 900) * (def.bob || 130));
+                var fast = e.enraged && def.phases[def.phases.length - 1].fast;
+                e.setVelocityY(Math.sin(e.age / (fast ? 650 : 900)) * (def.bob || 130));
+                if(changing) return;
 
                 var frac = e.hp / e.maxHp, phase = def.phases[def.phases.length - 1];
                 for(var i = 0; i < def.phases.length; i++){
@@ -258,6 +263,15 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
                     if(phase.spread <= 1) scene.fireEnemyBullet(muzzleX, e.y, phase.speed);
                     else scene.fireSpread(muzzleX, e.y, phase.spread, phase.speed);
                 }
+                if(phase.ring){                               // phase 2: now and then it also bursts a ring of bullets
+                    if(!e.nextRing) e.nextRing = time + phase.ring.every;
+                    if(time >= e.nextRing){
+                        e.nextRing = time + phase.ring.every * scene.shotDelayMult;
+                        var off = Math.random() * Math.PI * 2;
+                        for(var ri = 0; ri < phase.ring.count; ri++)
+                            scene.launchBullet(e.x - 20, e.y, off + ri * Math.PI * 2 / phase.ring.count, phase.ring.speed * scene.bulletMult);
+                    }
+                }
                 if(phase.spawn){
                     e.lastSpawn = e.lastSpawn || {};
                     var last = e.lastSpawn[phase.spawn.type] || time;     // first one after a full delay
@@ -270,6 +284,37 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
                 }
             }
         };
+    }
+
+    // The second phase of a story boss. At half health it stops shooting for a moment, cannot be hurt, shakes the screen and
+    // lights up with a red glow; after that it fights with its tougher phase (more bullets, rings, faster moves).
+    // Returns true while it is changing (the caller must not attack).
+    static enrage(e, time){
+        var s = e.scene;
+        if(!e.enraged && e.hp / e.maxHp <= 0.5){
+            e.enraged = true;
+            e.shieldUntil = time + 1800;
+            e.nextShot = time + 2300;
+            if(e.nextPattern) e.nextPattern = time + 2800;
+            e.lastSpawn = {};
+            s.enemyBullets.clear(true, true);
+            s.cameras.main.shake(800, 0.012);
+            s.cameras.main.flash(350, 255, 60, 40);
+            playSfx(s.bigShotSound, 0.9, 0, 0.6);
+            e.aura = s.add.image(e.x, e.y, e.texture.key, e.frame.name).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff2a10).setAlpha(0).setDepth(e.depth - 0.05);
+            if(s.levels && s.levels.banner) s.levels.banner("PHASE 2", "IT IS FURIOUS NOW!", 1800);
+        }
+        if(e.aura){
+            var calm = time > (e.shieldUntil || 0);
+            e.aura.setPosition(e.x, e.y).setScale(e.scaleX * 1.12, e.scaleY * 1.12).setRotation(e.rotation)
+                .setAlpha(calm ? 0.45 + 0.2 * Math.sin(time / 170) : 0.5 + 0.4 * Math.sin(time / 45));
+        }
+        if(time < (e.shieldUntil || 0)){
+            e.setTint(Math.floor(time / 110) % 2 ? 0xffffff : 0xff8a7a);
+            return true;
+        }
+        if(e.shieldUntil && e.isTinted){ e.clearTint(); }
+        return false;
     }
 
     // Star Cruiser bullet patterns. Each gets (boss, phase, [muzzleX, muzzleY]).
@@ -337,12 +382,14 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
 
     destroy(fromScene){
         if(this.ring){ this.ring.destroy(); this.ring = null; }
+        if(this.aura){ this.aura.destroy(); this.aura = null; }
         if(this.tailSegs){ this.tailSegs.forEach(s => s.destroy()); this.tailSegs = null; }
         super.destroy(fromScene);
     }
 
     // returns true if this hit killed the enemy
     takeDamage(amount){
+        if(this.shieldUntil && this.scene.time.now < this.shieldUntil) return false;      // changing into phase 2: cannot be hurt
         if(this.def.mine){                       // a mine never dies from shots: the first hit lights the fuse
             if(!this.armed){
                 this.armed = true; this.armedAt = this.scene.time.now; this.fuseEnd = this.armedAt + MINE.fuse;

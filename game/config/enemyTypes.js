@@ -107,12 +107,11 @@ var ENEMY_TYPES = {
     //   spawn = {type, every} calls in helpers
     boss: {                       // THE BIG GRUMP
         texture: 'boss', image: 'bad_guy_boss.png',
-        hp: 40, speed: [120, 120], move: 'boss', body: [230, 220], scale: 0.5, bob: 130,
+        hp: 56, speed: [120, 120], move: 'boss', body: [230, 220], scale: 0.5, bob: 130,
         score: 1000, contactDies: false,
-        phases: [
-            {above: 0.66, fire: 1400, spread: 1, speed: 280},
-            {above: 0.33, fire: 1200, spread: 3, speed: 280},
-            {above: 0,    fire: 1000, spread: 5, speed: 300, spawn: {type: 'green', every: 3000}}
+        phases: [         // two phases: at half health it changes (see Enemy.enrage)
+            {above: 0.5, fire: 1400, spread: 3, speed: 270},
+            {above: 0,   fire: 950,  spread: 5, speed: 310, spawn: {type: 'green', every: 2600}, ring: {every: 3200, count: 10, speed: 190}, fast: true}
         ]
     },
     // THE STAR CRUISER (stage 2 boss): 3 cannon tips (muzzles are offsets from the picture's centre, in picture pixels).
@@ -120,46 +119,42 @@ var ENEMY_TYPES = {
     // Every `every` ms it also starts a random pattern from `patterns` (wave, ring, sine), and spawns `spawn` enemies at you.
     boss_ship: {
         texture: 'boss_ship', image: 'bad_guy_boss_spaceship.png',
-        hp: 70, speed: [120, 120], move: 'bossShip', body: [900, 560], scale: 0.17, bob: 120,
+        hp: 98, speed: [120, 120], move: 'bossShip', body: [900, 560], scale: 0.17, bob: 120,
         score: 1800, contactDies: false,
         muzzles: {top: [-736, 101], mid: [-778, 175], bottom: [-778, 275]},
         phases: [
-            {above: 0.66, fire: 1500, speed: 260, every: 5200, patterns: ['wave', 'sine']},
-            {above: 0.33, fire: 1300, speed: 280, every: 4300, patterns: ['wave', 'sine', 'ring'], spawn: {type: 'f2', every: 6000}},
-            {above: 0,    fire: 1100, speed: 300, every: 3300, patterns: ['wave', 'sine', 'ring'], spawn: {type: 'f2', every: 3800}}
+            {above: 0.5, fire: 1400, speed: 270, every: 4800, patterns: ['wave', 'sine']},
+            {above: 0,   fire: 1000, speed: 310, every: 3000, patterns: ['wave', 'sine', 'ring'], spawn: {type: 'f2', every: 3800}}
         ]
     },
     boss_rock: {                  // THE ROCK KING
         texture: 'boss_rock', image: 'sprites/boss_rock.png',
-        hp: 60, speed: [120, 120], move: 'boss', body: [170, 170], scale: 0.85, bob: 140,
+        hp: 84, speed: [120, 120], move: 'boss', body: [170, 170], scale: 0.85, bob: 140,
         score: 1500, contactDies: false,
         phases: [
-            {above: 0.66, fire: 1500, spread: 3, speed: 280, spawn: {type: 'asteroid_m', every: 2600}},
-            {above: 0.33, fire: 1300, spread: 3, speed: 300, spawn: {type: 'asteroid_l', every: 3600}},
-            {above: 0,    fire: 1100, spread: 5, speed: 320, spawn: {type: 'asteroid_m', every: 1800}}
+            {above: 0.5, fire: 1300, spread: 3, speed: 290, spawn: {type: 'asteroid_m', every: 2600}},
+            {above: 0,   fire: 950,  spread: 5, speed: 320, spawn: {type: 'asteroid_l', every: 2800}, ring: {every: 3400, count: 12, speed: 200}, fast: true}
         ]
     },
     boss_queen: {                 // THE WORM QUEEN
         texture: 'boss_queen', image: 'sprites/boss_queen.png',
-        hp: 80, speed: [120, 120], move: 'boss', body: [150, 150], scale: 0.9, bob: 150,
+        hp: 112, speed: [120, 120], move: 'boss', body: [150, 150], scale: 0.9, bob: 150,
         score: 2000, contactDies: false,
         stopFromRight: 300,       // she stops further left so her tail has room behind her (nobody can fly back there)
         // a long wriggling tail made of pink balls (just for looks). anchor = where it joins the picture, from the centre
         tail: {segments: 10, spacing: 22, anchor: [89, 30], size: [0.95, 0.35], wave: 30},
         phases: [
-            {above: 0.66, fire: 1300, spread: 3, speed: 300},
-            {above: 0.33, fire: 1200, spread: 5, speed: 310, spawn: {type: 'worm', every: 6500}},
-            {above: 0,    fire: 1000, spread: 5, speed: 330, spawn: {type: 'worm', every: 5000}}
+            {above: 0.5, fire: 1200, spread: 3, speed: 300},
+            {above: 0,   fire: 900,  spread: 5, speed: 330, spawn: {type: 'worm', every: 5500}, ring: {every: 3000, count: 12, speed: 200}, fast: true}
         ]
     },
     boss_mother: {                // THE MOTHERSHIP
         texture: 'boss_mother', image: 'sprites/boss_mother.png',
-        hp: 110, speed: [120, 120], move: 'boss', body: [210, 110], scale: 0.9, bob: 120,
+        hp: 150, speed: [120, 120], move: 'boss', body: [210, 110], scale: 0.9, bob: 120,
         score: 3000, contactDies: false,
         phases: [
-            {above: 0.66, fire: 1200, spread: 3, speed: 320, spawn: {type: 'shooter', every: 6000}},
-            {above: 0.33, fire: 1100, spread: 5, speed: 330, spawn: {type: 'charger', every: 3500}},
-            {above: 0,    fire: 900,  spread: 7, speed: 340, spawn: {type: 'spinner', every: 1800}}
+            {above: 0.5, fire: 1100, spread: 3, speed: 320, spawn: {type: 'shooter', every: 6000}},
+            {above: 0,   fire: 800,  spread: 7, speed: 345, spawn: {type: 'charger', every: 3200}, ring: {every: 2800, count: 14, speed: 210}, fast: true}
         ]
     }
 };

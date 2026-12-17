@@ -648,7 +648,7 @@ class ExplorerManager extends LevelManager{
             this.nextCometIn -= dt;
             if(this.nextCometIn > 0 || this.kind === 'cave') return;
             this.nextCometIn = Phaser.Math.Between(70, 140);
-            var key = 'comet'; scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);      // smooth cartoon art, not chunky pixels
+            var key = Phaser.Math.RND.pick(COMET_KEYS);          // a comet in one of several colours (see makeCometTextures)
             var down = Math.random() < 0.5, W = config.width, H = config.height;
             var vx = -Phaser.Math.Between(70, 100), vy = (down ? 1 : -1) * Phaser.Math.Between(22, 40);
             var sc = Phaser.Math.FloatBetween(0.5, 0.75);
