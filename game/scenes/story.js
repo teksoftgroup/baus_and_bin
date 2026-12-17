@@ -14,8 +14,8 @@ class StoryScene extends Phaser.Scene{
         this.lines = STORY_INTRO.map((text, i) =>
             this.add.bitmapText(MENU_W / 2, 70 + i * 40, "pixelFont", text, 16).setOrigin(0.5, 0).setScale(i === 2 || i === 8 ? 2.2 : 1.5)
                 .setAlpha(0).setTint(i === 2 ? 0x7fffd4 : (i === 8 ? 0xf1c40f : 0xffffff)));
-        this.add.image(330, 515, 'portrait_baus').setScale(1.1);
-        this.add.image(470, 515, 'portrait_bin').setScale(1.1);
+        this.add.image(330, 515, 'portrait_baus').setScale(0.55);
+        this.add.image(470, 515, 'portrait_bin').setScale(0.55);
         this.prompt = this.add.bitmapText(MENU_W / 2, 580, "pixelFont", IS_TOUCH ? "TAP TO CONTINUE" : "PRESS SPACE TO CONTINUE", 16)
             .setOrigin(0.5, 1).setScale(1.2).setAlpha(0);
 

@@ -20,7 +20,7 @@ class PilotScene extends Phaser.Scene{
         var keys = Object.keys(PILOTS);
         keys.forEach((key, i) => {
             var p = PILOTS[key], cx = MENU_W * (i === 0 ? 0.27 : 0.73), cy = 330;
-            this.add.image(cx, cy - 120, p.portrait).setScale(2);
+            this.add.image(cx, cy - 120, p.portrait).setScale(1);
             this.add.bitmapText(cx, cy - 10, "pixelFont", p.name, 16).setOrigin(0.5, 0).setScale(2.4);
             this.add.sprite(cx, cy + 50, p.ship, 0).setScale(0.6);
             p.lines.forEach((line, n) => {

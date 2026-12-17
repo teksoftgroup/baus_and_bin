@@ -106,8 +106,8 @@ class GameOverScene extends Phaser.Scene{
         if(this.won){
             STORY_END.forEach((line, i) => this.add.bitmapText(MENU_W/2, 70 + i * 26, "pixelFont", line, 16)
                 .setOrigin(0.5).setScale(1.3).setTint(i === 0 ? 0xf1c40f : 0xffffff));
-            this.add.image(MENU_W/2 - 70, config.height * 0.9, 'portrait_baus').setScale(0.7);
-            this.add.image(MENU_W/2 + 70, config.height * 0.9, 'portrait_bin').setScale(0.7);
+            this.add.image(MENU_W/2 - 70, config.height * 0.9, 'portrait_baus').setScale(0.35);
+            this.add.image(MENU_W/2 + 70, config.height * 0.9, 'portrait_bin').setScale(0.35);
         }
         var prompt = this.add.bitmapText(MENU_W/2, config.height * 0.76, "pixelFont", "PRESS SPACE OR CLICK TO CONTINUE", 16)
             .setOrigin(0.5).setScale(1.5);

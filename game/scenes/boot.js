@@ -91,6 +91,7 @@ class BootScene extends Phaser.Scene{
 
     create(){
         SAVE.load();
+        ['portrait_baus', 'portrait_bin'].forEach(k => this.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR));     // smooth drawings, not pixel art
         this.createRecoloredShip();
         buildCaveProfile(this.textures);
         buildNebulae(this.textures);

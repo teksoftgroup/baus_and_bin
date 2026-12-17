@@ -26,7 +26,7 @@ class CreditsScene extends Phaser.Scene{
             if(item.title)      o = this.add.bitmapText(W / 2, y, "pixelFont", item.title, 16).setOrigin(0.5, 0).setScale(4).setTint(0x7fe0ff);
             else if(item.head)  o = this.add.bitmapText(W / 2, y, "pixelFont", item.head, 16).setOrigin(0.5, 0).setScale(2).setTint(0xf1c40f);
             else if(item.text)  o = this.add.bitmapText(W / 2, y, "pixelFont", item.text, 16).setOrigin(0.5, 0).setScale(1.5);
-            else if(item.img)   o = this.add.image(W / 2, y, item.img).setOrigin(0.5, 0).setScale(1.2);
+            else if(item.img)   o = this.add.image(W / 2, y, item.img).setOrigin(0.5, 0).setScale(item.img.indexOf('portrait') === 0 ? 0.6 : 1.2);
             else if(item.planet !== undefined) o = this.add.image(W / 2, y, 'planets', item.planet).setOrigin(0.5, 0).setScale(2.4);
             if(!o) return;
             this.box.add(o);

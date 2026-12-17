@@ -57,7 +57,7 @@ class RocketScene extends Phaser.Scene{
         var rx = 360, rw = W - 30 - rx;
         var pf = this.add.graphics();
         pf.fillStyle(0x151a33, 1).fillRoundedRect(rx, 80, 96, 96, 8).lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(rx, 80, 96, 96, 8);
-        this.add.image(rx + 48, 128, pilot.portrait);
+        this.add.image(rx + 48, 128, pilot.portrait).setScale(0.5);
         this.add.bitmapText(rx + 112, 80, "pixelFont", "PILOT", 16).setScale(1).setAlpha(0.7);
         this.add.bitmapText(rx + 112, 98, "pixelFont", pilot.name, 16).setScale(2.4);
         pilot.lines.forEach((l, i) => {
