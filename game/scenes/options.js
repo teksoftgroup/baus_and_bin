@@ -30,17 +30,19 @@ class OptionsScene extends Phaser.Scene{
         }
         else{
             this.rows.push({type: 'button', label: 'RESET PROGRESS', danger: true, action: () => this.askReset()});
-            this.rows.push({type: 'button', label: 'BACK', action: () => this.close()});
+            this.rows.push({type: 'button', label: 'BACK', back: true, action: () => this.close()});     // set apart and coloured so it is easy to find
         }
 
         this.gfx = this.add.graphics();
         var tight = this.rows.length > 6;          // the Explorer pause menu has seven rows: pack them closer
         this.rowY = tight ? 142 : 190; this.rowH = tight ? 56 : 64;
-        this.labels = this.rows.map((row, i) =>
-            this.add.bitmapText(130, this.rowY + i * this.rowH + 20, "pixelFont", row.label, 16).setScale(1.8));
+        this.rowTop = i => this.rowY + i * this.rowH + (this.rows[i].back ? 26 : 0);       // the BACK row gets a top margin
+        this.labels = this.rows.map((row, i) => row.back
+            ? this.add.bitmapText(MENU_W / 2, this.rowTop(i) + 20, "pixelFont", row.label, 16).setOrigin(0.5, 0).setScale(2.2)
+            : this.add.bitmapText(130, this.rowTop(i) + 20, "pixelFont", row.label, 16).setScale(1.8));
 
         this.rows.forEach((row, i) => {
-            var y = this.rowY + i * this.rowH;
+            var y = this.rowTop(i);
             var zone = this.add.zone(100, y, MENU_W - 200, this.rowH - 8).setOrigin(0, 0).setInteractive({useHandCursor: true});
             zone.on('pointermove', () => { if(this.selected !== i){ this.selected = i; this.render(); } });
             zone.on('pointerdown', (pointer) => {
@@ -84,7 +86,13 @@ class OptionsScene extends Phaser.Scene{
     render(){
         this.gfx.clear();
         this.rows.forEach((row, i) => {
-            var y = this.rowY + i * this.rowH, sel = i === this.selected;
+            var y = this.rowTop(i), sel = i === this.selected;
+            if(row.back){          // green with a light edge, so it stands out from the dark rows
+                this.gfx.fillStyle(sel ? 0x2ea062 : 0x1f7a4a, 1).fillRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
+                this.gfx.lineStyle(3, sel ? 0xf1c40f : 0x8fe0b4, 1).strokeRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
+                this.labels[i].setTint(sel ? 0xf1c40f : 0xffffff);
+                return;
+            }
             this.gfx.fillStyle(sel ? 0x2c3e75 : 0x151a33, 1).fillRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
             if(sel) this.gfx.lineStyle(3, 0xf1c40f, 1).strokeRoundedRect(100, y, MENU_W - 200, this.rowH - 8, 8);
             if(row.danger && (this.confirmReset || this.labels[i].text === 'PROGRESS ERASED')){ if(!sel && this.confirmReset){ this.confirmReset = false; this.labels[i].text = row.label; } else return; }

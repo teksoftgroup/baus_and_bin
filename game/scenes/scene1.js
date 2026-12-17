@@ -28,8 +28,8 @@ class TitleScene extends Phaser.Scene{
         var W = MENU_W, H = config.height, cx = W / 2;
 
         // the three main buttons (stone style, see game/systems/ui.js)
-        var play = uiButton(this, cx, H * 0.49, 330, 72, "PLAY", () => this.startGame(), {sub: "THE JOURNEY TO EARTH 2.0", subScale: 0.85, textScale: 2.4, onHover: () => this.select(0)});
-        var ex   = uiButton(this, cx, H * 0.635, 330, 72, "EXPLORER MODE", () => this.startExplorer(), {sub: "ENDLESS  -  DISCOVER PLANETS", subScale: 0.85, textScale: 2.1, onHover: () => this.select(1)});
+        var play = uiButton(this, cx, H * 0.49, 330, 72, "PLAY", () => this.startGame(), {textScale: 2.4, onHover: () => this.select(0)});
+        var ex   = uiButton(this, cx, H * 0.635, 330, 72, "EXPLORER MODE", () => this.startExplorer(), {textScale: 2.1, onHover: () => this.select(1)});
         var opt  = uiButton(this, cx, H * 0.77, 330, 56, "OPTIONS", () => this.openOptions(), {textScale: 1.9, onHover: () => this.select(2)});
         this.input.keyboard.on('keydown-E', () => this.startExplorer());
         this.input.keyboard.on('keydown-O', () => this.openOptions());
@@ -39,11 +39,17 @@ class TitleScene extends Phaser.Scene{
         var plIcon = this.add.image(plBtn.img.x - 98, plBtn.img.y - 2, 'planets', 3).setScale(0.5).setDepth(9);
         this.tweens.add({targets: plIcon, y: plIcon.y - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
         this.input.keyboard.on('keydown-L', () => this.openPlanetarium());
+        this.done = SAVE.storyDone();          // Explorer and its collections open after the story is finished
         // the star chart: real places in space, found by flying far in Explorer
         var elBtn = uiButton(this, W - 14 - 250 - 8 - 85, H - 14 - 24, 170, 48, "ELEMENTS " + SAVE.data.explorer.elements.length, () => this.openElements(), {textScale: 1.1, textDx: 18});
         var chBtn = uiButton(this, W - 14 - 250 - 8 - 170 - 8 - 85, H - 14 - 24, 170, 48, "STAR CHART", () => this.openChart(), {textScale: 1.1, textDx: 18});
         var bdBtn = uiButton(this, 14 + 75, H - 14 - 24, 150, 48, "BADGES " + Badges.count(), () => this.openBadges(), {textScale: 1.1, textDx: 18});
         this.buttonIcon(elBtn, 'element'); this.buttonIcon(chBtn, 'star'); this.buttonIcon(bdBtn, 'medal');
+        if(!this.done){
+            [ex, plBtn, elBtn, chBtn].forEach(b => b.setEnabled(false));
+            [plIcon].concat(this.iconParts.slice(0, 2).reduce((a, p) => a.concat(p), [])).forEach(o => o.setAlpha(0.35));
+            this.tweens.killTweensOf(plIcon); plIcon.y = plBtn.img.y - 2;
+        }
         this.input.keyboard.on('keydown-B', () => this.openBadges());
 
         this.createFullscreenHint();
@@ -60,7 +66,7 @@ class TitleScene extends Phaser.Scene{
         this.rightArrow = this.add.bitmapText(0, 0, "pixelFont", "<", 16).setOrigin(0.5).setScale(3.5).setTint(0xf1c40f);
         this.select(0, true);
         if(!IS_TOUCH)
-            this.add.bitmapText(cx, H * 0.865, "pixelFont", "UP / DOWN + ENTER      E = EXPLORER", 16).setOrigin(0.5, 0).setScale(1).setAlpha(0.6);
+            this.add.bitmapText(cx, H * 0.865, "pixelFont", this.done ? "UP / DOWN + ENTER      E = EXPLORER" : "FINISH THE STORY TO UNLOCK EXPLORER", 16).setOrigin(0.5, 0).setScale(1).setAlpha(0.6);
 
         var kb = this.input.keyboard;
         kb.on('keydown-UP',   () => this.select(this.selected - 1));
@@ -73,7 +79,8 @@ class TitleScene extends Phaser.Scene{
 
     // move the little arrows next to the chosen button and light it up
     select(i, silent){
-        var n = (i + this.menu.length) % this.menu.length;
+        var n = (i + this.menu.length) % this.menu.length, dir = i < this.selected ? -1 : 1;
+        for(var guard = 0; guard < this.menu.length && this.menu[n].btn.enabled === false; guard++) n = (n + dir + this.menu.length) % this.menu.length;      // locked buttons are skipped
         if(n === this.selected && this.arrowY !== undefined) return;
         this.menu.forEach((m, k) => m.btn.setSelected(k === n));
         this.selected = n;
@@ -115,7 +122,7 @@ class TitleScene extends Phaser.Scene{
     }
 
     startExplorer(){
-        if(this.starting) return;
+        if(this.starting || !this.done) return;
         this.starting = true;
         RUN_MODE = 'explorer';
         playSfx(this.selectionSound);
@@ -139,11 +146,12 @@ class TitleScene extends Phaser.Scene{
             parts.push(this.add.bitmapText(x, y + 1, 'pixelFont', "Au", 16).setOrigin(0.5).setScale(0.9).setTint(0xffffff));
         }
         parts.forEach(o => o.setDepth(9));
-        this.tweens.add({targets: parts, y: '-=3', duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
+        this.iconParts = (this.iconParts || []).concat([parts]);
+        if(SAVE.storyDone()) this.tweens.add({targets: parts, y: '-=3', duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
     }
 
     openElements(){
-        if(this.starting) return;
+        if(this.starting || !this.done) return;
         this.starting = true;
         this.scene.start('elementsscene', {back: 'titlescene'});
     }
@@ -155,13 +163,13 @@ class TitleScene extends Phaser.Scene{
     }
 
     openChart(){
-        if(this.starting) return;
+        if(this.starting || !this.done) return;
         this.starting = true;
         this.scene.start('chartscene', {back: 'titlescene'});
     }
 
     openPlanetarium(){
-        if(this.starting) return;
+        if(this.starting || !this.done) return;
         this.starting = true;
         playSfx(this.selectionSound);
         this.scene.start("planetariumscene", {back: 'titlescene'});

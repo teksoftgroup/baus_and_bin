@@ -203,6 +203,12 @@ var SAVE = {
         return Math.min(frontier, LEVELS.length - 1);
     },
 
+    // the story is finished once the last level (the Earth 2.0 boss) is cleared: Explorer and its collections open then
+    storyDone(){
+        if(DEBUG) return true;
+        return (this.data.stars[LEVELS.length - 1] | 0) > 0;
+    },
+
     // the level "Continue" would play: the first one you have not cleared yet (the last one once the game is beaten)
     nextLevel(){
         return this.maxPlayableLevel();

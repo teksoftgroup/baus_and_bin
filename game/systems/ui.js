@@ -82,7 +82,7 @@ function uiButton(scene, x, y, w, h, label, onClick, opts){
     b.setLabel = t => { shadow.setText(t); text.setText(t); };
     b.setVisible = v => { all().forEach(o => o.setVisible(v)); return b; };
     b.setPosition = (nx, ny) => { var dx = nx - img.x, dy = ny - img.y; all().forEach(o => { o.x += dx; o.y += dy; }); ty += dy; y = ny; return b; };
-    b.setEnabled = en => { b.enabled = en; b.setState(en ? (b.selected ? 'selected' : 'normal') : 'disabled'); if(img.input) img.input.enabled = en; };
+    b.setEnabled = en => { b.enabled = en; all().forEach(o => o.setAlpha(en ? 1 : 0.5)); b.setState(en ? (b.selected ? 'selected' : 'normal') : 'disabled'); if(img.input) img.input.enabled = en; };
     b.destroy = () => all().forEach(o => o.destroy());
 
     if(!opts.noInput){

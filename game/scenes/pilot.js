@@ -9,8 +9,7 @@ class PilotScene extends Phaser.Scene{
         this.picked = SAVE.data.pilot;
         this.starting = false;
 
-        this.add.tileSprite(0, 0, MENU_W, config.height, 'background').setOrigin(0, 0).setScale(2);
-        this.add.tileSprite(0, 0, MENU_W, config.height, 'star-background').setOrigin(0, 0);
+        this.cameras.main.setBackgroundColor(0x000000);          // plain black, nothing behind the pilots
 
         this.add.bitmapText(MENU_W/2, 30, "pixelFont", "CHOOSE YOUR PILOT", 16).setOrigin(0.5, 0).setScale(3);
         this.infoText = this.add.bitmapText(MENU_W/2, 80, "pixelFont", "", 16).setOrigin(0.5, 0).setScale(1.4);
@@ -27,15 +26,15 @@ class PilotScene extends Phaser.Scene{
                 this.add.bitmapText(cx, cy + 90 + n * 24, "pixelFont", line, 16).setOrigin(0.5, 0).setScale(n === 0 ? 1.5 : 1.2)
                     .setTint(n === 0 ? 0xf1c40f : 0xffffff);
             });
-            var zone = this.add.zone(cx - 180, 100, 360, 440).setOrigin(0, 0).setInteractive({useHandCursor: true});
+            var zone = this.add.zone(cx - 180, 100, 360, 410).setOrigin(0, 0).setInteractive({useHandCursor: true});
             zone.on('pointerdown', () => { this.picked = key; this.start(); });
             zone.on('pointerover', () => { this.picked = key; this.render(); });
             this.cards[key] = cx;
         });
 
-        uiButton(this, 80, 552, 124, 44, "BACK", () => this.back(), {textScale: 1.5});
-        uiButton(this, MENU_W/2 + 210, 552, 300, 44, IS_TOUCH ? "UPGRADE SHOP" : "U = UPGRADE SHOP", () => this.openShop(), {textScale: 1.3});
-        this.add.bitmapText(MENU_W/2 - 70, 540, "pixelFont", IS_TOUCH ? "TAP A PILOT TO START" : "LEFT/RIGHT + ENTER TO START", 16)
+        uiButton(this, 80, 556, 124, 44, "BACK", () => this.back(), {textScale: 1.5});
+        uiButton(this, MENU_W - 110, 556, 160, 44, "SHOP", () => this.openShop(), {textScale: 1.3});
+        this.add.bitmapText(MENU_W/2, 548, "pixelFont", IS_TOUCH ? "TAP A PILOT TO START" : "LEFT/RIGHT + ENTER TO START", 16)
             .setOrigin(0.5, 0).setScale(1.2);
 
         var kb = this.input.keyboard;
@@ -56,7 +55,7 @@ class PilotScene extends Phaser.Scene{
     render(){
         this.gfx.clear();
         var cx = this.cards[this.picked];
-        this.gfx.lineStyle(4, 0xf1c40f, 1).strokeRoundedRect(cx - 170, 100, 340, 440, 14);
+        this.gfx.lineStyle(4, 0xf1c40f, 1).strokeRoundedRect(cx - 170, 100, 340, 410, 14);
         this.infoText.text = "ENERGY " + SAVE.data.coins + "    HIGH SCORE " + zeroPad(SAVE.data.highScore, 8) + "    KILLS " + SAVE.data.kills;
     }
 
