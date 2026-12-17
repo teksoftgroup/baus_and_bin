@@ -40,10 +40,10 @@ class TitleScene extends Phaser.Scene{
         this.tweens.add({targets: plIcon, y: plIcon.y - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
         this.input.keyboard.on('keydown-L', () => this.openPlanetarium());
         // the star chart: real places in space, found by flying far in Explorer
-        uiButton(this, W - 14 - 250 - 8 - 85, H - 14 - 24, 170, 48, "ELEMENTS " + SAVE.data.explorer.elements.length, () => this.openElements(), {textScale: 1.1});
-        uiButton(this, W - 14 - 250 - 8 - 170 - 8 - 85, H - 14 - 24, 170, 48, "STAR CHART", () => this.openChart(), {textScale: 1.1});
-
-        uiButton(this, 14 + 75, H - 14 - 24, 150, 48, "BADGES " + Badges.count(), () => this.openBadges(), {textScale: 1.1});
+        var elBtn = uiButton(this, W - 14 - 250 - 8 - 85, H - 14 - 24, 170, 48, "ELEMENTS " + SAVE.data.explorer.elements.length, () => this.openElements(), {textScale: 1.1, textDx: 18});
+        var chBtn = uiButton(this, W - 14 - 250 - 8 - 170 - 8 - 85, H - 14 - 24, 170, 48, "STAR CHART", () => this.openChart(), {textScale: 1.1, textDx: 18});
+        var bdBtn = uiButton(this, 14 + 75, H - 14 - 24, 150, 48, "BADGES " + Badges.count(), () => this.openBadges(), {textScale: 1.1, textDx: 18});
+        this.buttonIcon(elBtn, 'element'); this.buttonIcon(chBtn, 'star'); this.buttonIcon(bdBtn, 'medal');
         this.input.keyboard.on('keydown-B', () => this.openBadges());
 
         this.createFullscreenHint();
@@ -120,6 +120,26 @@ class TitleScene extends Phaser.Scene{
         RUN_MODE = 'explorer';
         playSfx(this.selectionSound);
         this.scene.start("pilotscene");
+    }
+
+    // a small drawn icon at the left end of a stone button (like the planet on the planetarium button)
+    buttonIcon(btn, kind){
+        var x = btn.img.x - btn.w / 2 + 26, y = btn.img.y - 2, g, parts = [];
+        if(kind === 'star'){
+            parts.push(this.add.star(x, y, 5, 5, 12, 0xffd84a).setStrokeStyle(2, 0x6b4a00));
+            parts.push(this.add.star(x + 12, y - 10, 4, 1.5, 4.5, 0xffffff));
+        } else if(kind === 'medal'){
+            g = this.add.graphics();
+            g.fillStyle(0xd23a3a, 1); g.fillTriangle(x - 9, y - 14, x - 1, y - 14, x - 3, y + 2); g.fillTriangle(x + 9, y - 14, x + 1, y - 14, x + 3, y + 2);
+            parts.push(g);
+            parts.push(this.add.circle(x, y + 5, 10, 0xf1c40f).setStrokeStyle(2, 0x7a5200));
+            parts.push(this.add.star(x, y + 5, 5, 2.5, 6, 0xfff4b0));
+        } else {
+            parts.push(this.add.rectangle(x, y, 26, 26, 0x3aa0d8).setStrokeStyle(2, 0x0d3f5c));
+            parts.push(this.add.bitmapText(x, y + 1, 'pixelFont', "Au", 16).setOrigin(0.5).setScale(0.9).setTint(0xffffff));
+        }
+        parts.forEach(o => o.setDepth(9));
+        this.tweens.add({targets: parts, y: '-=3', duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'});
     }
 
     openElements(){
