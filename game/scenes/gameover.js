@@ -91,7 +91,7 @@ class GameOverScene extends Phaser.Scene{
         if(this.explorer) return this.createExplorer();
 
         this.add.bitmapText(MENU_W/2, config.height * 0.32, "pixelFont", this.won ? "YOU WIN!" : "GAME OVER", 16)
-            .setOrigin(0.5).setScale(4);
+            .setOrigin(0.5).setScale(4).setTint(this.won ? 0xf1c40f : 0xff4d4d);     // gold when you win, red when you lose
         this.add.bitmapText(MENU_W/2, config.height * 0.50, "pixelFont", "SCORE " + zeroPad(this.finalScore, 8), 16)
             .setOrigin(0.5).setScale(2);
 

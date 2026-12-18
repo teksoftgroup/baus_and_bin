@@ -26,8 +26,8 @@ class Beam extends Phaser.GameObjects.Sprite{
         this.setAngle(Phaser.Math.RadToDeg(Math.atan2(vy || 0, speed)));
         if(opts.bounce){                       // blue beam that ricochets off the top, bottom and cave walls
             this.bounce = true; this.bounces = 0; this.maxBounces = 10;
-            this.setTintFill(0x55bbff);
         }
+        if(opts.tint) this.setTint(opts.tint);      // bounce volley: all three beams get the same wash so it reads as a different shot
         scene.projectiles.add(this);
     }
 

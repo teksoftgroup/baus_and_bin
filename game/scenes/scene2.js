@@ -144,9 +144,18 @@ class GameScene extends Phaser.Scene{
         this.wasd = this.input.keyboard.addKeys('W,A,S,D');
         this.input.keyboard.on('keydown-ESC', () => this.pauseGame());
         this.input.keyboard.on('keydown-P', () => this.pauseGame());
+        this.input.keyboard.on('keydown-M', () => this.openMapView());
         this.input.keyboard.on('keydown-F', () => this.scale.toggleFullscreen());
         this.setupTouch();
         this.spacebar = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    }
+
+    // M: pause and look at the journey map (story mode); from there you can go back to an earlier level
+    openMapView(){
+        if(this.gameEnded || this.explorer || !this.levels || this.scene.isPaused() || this.hyper) return;
+        this.scene.pause();
+        this.scene.launch('mapscene', {mode: 'start', view: true, parent: 'gamescene', current: this.levels.index});
+        this.scene.bringToTop('mapscene');
     }
 
     pauseGame(){
@@ -260,7 +269,7 @@ class GameScene extends Phaser.Scene{
 
         // reminder for new players (the touch layout already has a pause button)
         if(!(this.touch && this.touch.enabled)){
-            this.pauseHint = this.add.bitmapText(config.width - 10, config.height - 8, "pixelFont", "ESC OR P = PAUSE", 16)
+            this.pauseHint = this.add.bitmapText(config.width - 10, config.height - 8, "pixelFont", "ESC OR P = PAUSE   M = MAP", 16)
                 .setOrigin(1, 1).setScale(1.2).setAlpha(0.6).setDepth(11);
         }
         this.progGfx = null;          // scenes are reused: forget the strip from a previous visit
@@ -880,9 +889,9 @@ class GameScene extends Phaser.Scene{
         if(!fire || this.projectiles.countActive() >= this.maxBeams()) return;
 
         if(this.powerups.isActive('bounce')){
-            new Beam(this, 0, 1, {multi: true});
-            new Beam(this, -260, 1, {bounce: true, speed: 380, multi: true});
-            new Beam(this, 260, 1, {bounce: true, speed: 380, multi: true});
+            new Beam(this, 0, 1, {multi: true, tint: 0x88ccff});
+            new Beam(this, -170, 0.6, {bounce: true, multi: true, tint: 0x88ccff});     // same fan as the triple shot, but they ricochet
+            new Beam(this, 170, 0.6, {bounce: true, multi: true, tint: 0x88ccff});
         }
         else if(this.powerups.isActive('triple')){
             new Beam(this, -170, 0.6, {multi: true});

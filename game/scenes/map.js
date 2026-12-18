@@ -14,7 +14,8 @@ class MapScene extends Phaser.Scene{
         this.maxLevel = SAVE.maxPlayableLevel();     // farthest level you may pick (start mode)
         this.choice = SAVE.nextLevel();              // level to play (start mode): the next one you haven't cleared
         this.view = !!data.view;                     // opened from the pause menu: just look at the map, then close
-        if(this.view){ this.choice = Phaser.Math.Clamp(data.current | 0, 0, LEVELS.length - 1); this.maxLevel = this.choice; }
+        this.current = 0;
+        if(this.view){ this.current = this.choice = this.maxLevel = Phaser.Math.Clamp(data.current | 0, 0, LEVELS.length - 1); }     // you may go back to any earlier level
         this.busy = false;
         this.leaving = false;        // scenes are reused, so reset every visit
         this.ring = null;
@@ -56,7 +57,7 @@ class MapScene extends Phaser.Scene{
         this.refresh();
 
         var kb = this.input.keyboard;
-        if(this.view){ kb.on('keydown-ESC', () => this.go()); kb.on('keydown-BACKSPACE', () => this.go()); }
+        if(this.view){ kb.on('keydown-ESC', () => this.closeView()); kb.on('keydown-BACKSPACE', () => this.closeView()); kb.on('keydown-M', () => this.closeView()); }
         kb.on('keydown-LEFT',  () => this.pickStage(-1));
         kb.on('keydown-RIGHT', () => this.pickStage(1));
         kb.on('keydown-ENTER', () => this.go());
@@ -238,7 +239,7 @@ class MapScene extends Phaser.Scene{
     updatePanel(){
         var st, lv, story = "";
         var total = LEVELS.length;
-        var showArrows = this.mode === 'start' && this.maxLevel > 0 && !this.view;
+        var showArrows = this.mode === 'start' && this.maxLevel > 0;
         var canLeft = showArrows && this.choice > 0, canRight = showArrows && this.choice < this.maxLevel;
         this.left.setVisible(canLeft); this.right.setVisible(canRight);
 
@@ -250,12 +251,13 @@ class MapScene extends Phaser.Scene{
             story = got
                 ? (got >= 3 ? "CLEARED WITH 3 STARS!  REPLAY IT JUST FOR FUN." : "CLEARED WITH " + got + " OF 3 STARS.  REPLAY IT WITHOUT LOSING A LIFE FOR 3 STARS!")
                 : (lv.levelInStage === 0 ? st.story : "THE JOURNEY CONTINUES...") + "  EARTH 2.0 IS " + Math.round(LIGHT_YEARS * (LEVELS.length - this.choice) / LEVELS.length) + " LIGHT YEARS AWAY.";
-            this.btnUi.setLabel(this.view ? "BACK" : (got ? "REPLAY" : "START"));
+            this.btnUi.setLabel(this.view ? (this.choice === this.current ? "BACK" : "PLAY") : (got ? "REPLAY" : "START"));
             this.btnUi.setVisible(true);
             if(this.view){
-                this.t3.text = "YOU ARE HERE.  EARTH 2.0 IS " + Math.round(LIGHT_YEARS * (LEVELS.length - this.choice) / LEVELS.length) + " LIGHT YEARS AWAY.";
-                this.hint.text = IS_TOUCH ? "TAP TO CLOSE" : "PRESS ENTER OR ESC TO CLOSE";
-                story = this.t3.text;
+                var here = this.choice === this.current;
+                story = here ? "YOU ARE HERE.  EARTH 2.0 IS " + Math.round(LIGHT_YEARS * (LEVELS.length - this.choice) / LEVELS.length) + " LIGHT YEARS AWAY."
+                             : "PLAYING THIS LEVEL ENDS YOUR CURRENT RUN.";
+                this.hint.text = IS_TOUCH ? "TAP < > OR A PLANET TO PICK A LEVEL" : (here ? "LEFT/RIGHT PICK A LEVEL   ENTER OR ESC BACK" : "LEFT/RIGHT PICK A LEVEL   ENTER PLAY   ESC BACK");
             }
             else this.hint.text = showArrows ? (IS_TOUCH ? "TAP < > OR A PLANET TO PICK A LEVEL" : "LEFT/RIGHT PICK A LEVEL   ENTER START") : (IS_TOUCH ? "" : "PRESS ENTER");
         }
@@ -287,7 +289,7 @@ class MapScene extends Phaser.Scene{
     pickStage(d){ this.pickLevel(this.choice + d); }
 
     pickLevel(level){
-        if(this.mode !== 'start' || this.view || this.busy || this.leaving) return;
+        if(this.mode !== 'start' || this.busy || this.leaving) return;
         var c = Phaser.Math.Clamp(level, 0, this.maxLevel);
         if(c === this.choice) return;
         this.choice = c;
@@ -306,12 +308,25 @@ class MapScene extends Phaser.Scene{
         this.scene.start('titlescene');
     }
 
+    // close the map and go back to whatever opened it (the game, or the pause menu)
+    closeView(){
+        if(this.leaving) return;
+        this.leaving = true;
+        this.scene.stop();
+        this.scene.resume(this.parentKey);
+    }
+
     go(){
         if(this.busy || this.leaving) return;
         this.leaving = true;
-        if(this.view){                       // from the pause menu: close and go back to it
-            this.scene.stop();
-            this.scene.resume(this.parentKey);
+        if(this.view){
+            if(this.choice === this.current){ this.leaving = false; return this.closeView(); }
+            // go back to an earlier level: the current run is abandoned
+            SAVE.write();
+            var lv = this.choice;
+            this.scene.stop('optionsscene');
+            this.scene.stop('gamescene');
+            this.scene.start('gamescene', {startIndex: lv, replay: (SAVE.data.stars[lv] || 0) > 0});
             return;
         }
         if(this.mode === 'start'){
