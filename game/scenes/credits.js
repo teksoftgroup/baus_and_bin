@@ -26,6 +26,14 @@ class CreditsScene extends Phaser.Scene{
             if(item.title)      o = this.add.bitmapText(W / 2, y, "pixelFont", item.title, 16).setOrigin(0.5, 0).setScale(4).setTint(0x7fe0ff);
             else if(item.head)  o = this.add.bitmapText(W / 2, y, "pixelFont", item.head, 16).setOrigin(0.5, 0).setScale(2).setTint(0xf1c40f);
             else if(item.text)  o = this.add.bitmapText(W / 2, y, "pixelFont", item.text, 16).setOrigin(0.5, 0).setScale(1.5);
+            else if(item.duo){
+                o = this.add.image(W / 2, y, item.duo).setOrigin(0.5, 0);
+                this.box.add(o);
+                var ny = y + o.displayHeight + 12;
+                item.names.forEach(n => this.box.add(this.add.bitmapText(W / 2 + n[1], ny, "pixelFont", n[0], 16).setOrigin(0.5, 0).setScale(1.5)));
+                y = ny + 24 + 16;                                      // below the names (this item is finished: skip the generic spacing)
+                return;
+            }
             else if(item.img)   o = this.add.image(W / 2, y, item.img).setOrigin(0.5, 0).setScale(item.img.indexOf('portrait') === 0 ? 0.6 : 1.2);
             else if(item.planet !== undefined) o = this.add.image(W / 2, y, 'planets', item.planet).setOrigin(0.5, 0).setScale(2.4);
             if(!o) return;
@@ -38,6 +46,14 @@ class CreditsScene extends Phaser.Scene{
             .setOrigin(1, 1).setScale(1).setAlpha(0.6).setDepth(5);
         this.done = this.add.bitmapText(W / 2, H - 14, "pixelFont", IS_TOUCH ? "TAP TO CONTINUE" : "PRESS SPACE TO CONTINUE", 16)
             .setOrigin(0.5, 1).setScale(1.5).setAlpha(0).setDepth(5);
+
+        // slow space chords under the scroll; it fades out when you leave
+        this.music = this.sound.get('credits_song') || this.sound.add('credits_song');          // (the arrival film already started it)
+        if(!this.music.isPlaying){
+            this.music.play({loop: true, volume: 0});
+            this.tweens.add({targets: this.music, volume: SAVE.data.musicVolume, duration: 2500});
+        }
+        this.events.once('shutdown', () => this.music.stop());
 
         this.fast = false;
         var kb = this.input.keyboard;

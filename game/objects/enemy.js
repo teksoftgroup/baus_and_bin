@@ -5,6 +5,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite{
         this.typeKey = typeKey;
         this.def = def;
         this.hp = def.hp + (def.hp > 1 && def.move !== 'boss' && def.move !== 'genboss' ? scene.hpBonus : 0);
+        if(def.move === 'boss' || def.move === 'bossShip' || def.move === 'genboss') this.hp = Math.max(1, Math.round(this.hp * (scene.bossHpMult || 1)));      // EASY / HARD change boss health
         this.maxHp = this.hp;
         this.age = 0;
         this.state = null;

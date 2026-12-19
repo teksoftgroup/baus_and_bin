@@ -16,6 +16,8 @@ var SAVE = {
         return {coins: 0, highScore: 0, kills: 0, pilot: 'baus', musicVolume: 0.6, sfxVolume: 0.8,
                 stagesUnlocked: 0,      // highest stage you can start from (0 = stage 1)
                 introSeen: false,
+                difficulty: 'medium',   // easy, medium or hard (game/config/difficulty.js)
+                hardStars: {},          // level index -> best stars earned on HARD (for the hard-only badges)
                 badges: {},             // badge id -> when it was earned (see game/config/badges.js)
                 stars: {},              // level index -> 1..3 stars
                 explorer: {best: 0, runs: 0, totalLY: 0, planets: [], missions: 0, elements: [], ore: 0, oreMined: 0},   // endless mode: best distance, runs, discovered planet seeds
@@ -34,6 +36,8 @@ var SAVE = {
                 if(PILOTS[saved.pilot]) d.pilot = saved.pilot;
                 d.stagesUnlocked = Math.min(Math.max(saved.stagesUnlocked | 0, 0), STAGES.length - 1);
                 d.introSeen = !!saved.introSeen;
+                if(DIFFICULTIES[saved.difficulty]) d.difficulty = saved.difficulty;
+                if(saved.hardStars && typeof saved.hardStars === 'object') for(var h in saved.hardStars) d.hardStars[h] = Math.min(3, Math.max(0, saved.hardStars[h] | 0));
                 if(saved.badges && typeof saved.badges === 'object') BADGES.forEach(b => { if(+saved.badges[b.id] > 0) d.badges[b.id] = +saved.badges[b.id]; });
                 if(saved.stars && typeof saved.stars === 'object') for(var i in saved.stars) d.stars[i] = Math.min(3, Math.max(0, saved.stars[i] | 0));
                 var ex = saved.explorer;
@@ -188,7 +192,7 @@ var SAVE = {
 
     // start over from zero (upgrades, stars, energy, kills, Explorer discoveries); only the volume settings are kept
     resetProgress(){
-        var keep = {musicVolume: this.data.musicVolume, sfxVolume: this.data.sfxVolume, badges: this.data.badges};      // earned badges are kept
+        var keep = {musicVolume: this.data.musicVolume, sfxVolume: this.data.sfxVolume, badges: this.data.badges, difficulty: this.data.difficulty};      // earned badges are kept
         this.data = Object.assign(this.defaults(), keep);
         this.write();
     },

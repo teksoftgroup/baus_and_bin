@@ -248,6 +248,7 @@ var STAGES = [
             {
                 name: "THE STAR CRUISER", boss: 'boss_ship',
                 planet: {frame: 9, x: 1000, y: 300, scale: 3.6, speed: -9, stopAt: 690},     // Earth 2.0 drifts into view
+                noPlanets: true,                                                              // and no other planet is shown: the last stretch before home
                 waves: [
                     wave(2,  'orange',  3, 'random', {gap: 1300}),
                     wave(9,  'f2',      5, 'vee'),

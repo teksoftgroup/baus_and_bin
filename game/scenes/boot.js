@@ -58,6 +58,7 @@ class BootScene extends Phaser.Scene{
         this.load.spritesheet('coin', 'assets/sprites/coin.png', {frameWidth: 20, frameHeight: 20});
         this.load.image('heart_icon', 'assets/sprites/heart_icon.png');
         this.load.image('portrait_baus', 'assets/sprites/portrait_baus.png');
+        this.load.image('credits_duo', 'assets/sprites/credits_duo.png');      // Baus and Bins, whole body, side by side (credits)
         this.load.image('portrait_bin', 'assets/sprites/portrait_bin.png');
 
         this.load.spritesheet('explosion', 'assets/sprites/explosion.png',{
@@ -76,6 +77,7 @@ class BootScene extends Phaser.Scene{
         this.load.audio('stage3_song', ['assets/audio/stage3_caves.ogg', 'assets/audio/stage3_caves.mp3']);
         this.load.audio('stage4_song', ['assets/audio/stage4_fleet.ogg', 'assets/audio/stage4_fleet.mp3']);
         this.load.audio('stage5_song', ['assets/audio/stage5_final.ogg', 'assets/audio/stage5_final.mp3']);
+        this.load.audio('credits_song', ['assets/audio/credits.ogg', 'assets/audio/credits.mp3']);      // slow space chords for the credits
         this.load.audio('loading_song', 'assets/audio/loading.wav');      // plays on the Choose Your Pilot screen
         this.load.audio('title_song', ['assets/audio/main-title.ogg', 'assets/audio/main-title.mp3']);
         this.load.audio('selection_sound', ['assets/audio/selection-sound.ogg', 'assets/audio/selection-sound.mp3']);

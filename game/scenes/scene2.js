@@ -54,6 +54,7 @@ class GameScene extends Phaser.Scene{
         this.hyper = null;
         this.speedMult = 1;
         this.hpBonus = 0;
+        this.bossHpMult = 1; this.coinMult = 1;          // set by the difficulty (story mode)
 
         this.lives = this.stats.startLives;
         this.score = 0;
@@ -720,7 +721,7 @@ class GameScene extends Phaser.Scene{
     win(){
         this.gameEnded = true;
         SAVE.write();
-        this.scene.start("creditsscene", {score: this.score});
+        this.scene.start("arrivalscene", {score: this.score});          // a short film of the arrival, then the credits
     }
 
     // the rocket breaks into pieces that tumble and fall, with fires along the way (the ship itself is hidden right after)
@@ -732,10 +733,11 @@ class GameScene extends Phaser.Scene{
             var cx = (c + 0.5) * cw, cy = (r + 0.5) * ch;
             var piece = this.add.sprite(ship.x + (cx - fw / 2) * k, ship.y + (cy - fh / 2) * k, key, fr).setOrigin(cx / fw, cy / fh).setScale(k).setDepth(3).setTint(0xbbbbbb);
             piece.setCrop(c * cw, r * ch, cw, ch);
-            var dx = (c - (cols - 1) / 2) * 60 + Phaser.Math.Between(-30, 30);
-            this.tweens.add({targets: piece, x: piece.x + dx - 40, y: piece.y + Phaser.Math.Between(260, 420), angle: Phaser.Math.Between(-420, 420),
-                duration: Phaser.Math.Between(1500, 2100), ease: 'Quad.easeIn', onComplete: () => piece.destroy()});
-            this.tweens.add({targets: piece, alpha: 0, delay: 1100, duration: 700});
+            // no gravity in space: every piece flies straight away from the middle of the ship, spinning, slowing down as it goes
+            var ang = Math.atan2(piece.y - ship.y, piece.x - ship.x) + Phaser.Math.FloatBetween(-0.45, 0.45), dist = Phaser.Math.Between(140, 320);
+            this.tweens.add({targets: piece, x: piece.x + Math.cos(ang) * dist, y: piece.y + Math.sin(ang) * dist, angle: Phaser.Math.Between(-540, 540),
+                duration: Phaser.Math.Between(1500, 2100), ease: 'Quad.easeOut', onComplete: () => piece.destroy()});
+            this.tweens.add({targets: piece, alpha: 0, delay: 1000, duration: 800});
             this.tweens.addCounter({from: 0, to: 1, duration: 1400, onUpdate: tw => {            // little fires follow the pieces down
                 if(piece.active && Math.random() < 0.07) puff(piece.x, piece.y, 0.25 + Math.random() * 0.2);
             }});

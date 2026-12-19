@@ -43,7 +43,7 @@ class Backdrop{
         }
 
         // Stage 1 only shows Earth. Later stages show a planet rarely: about one per level.
-        this.randomPlanets = level.stageIndex > 0;
+        this.randomPlanets = level.stageIndex > 0 && !level.noPlanets;          // (5-3: only Earth 2.0, nothing else out there)
         this.nextPlanet = Phaser.Math.Between(20000, 40000);
         if(level.planet) this.addPlanet(level.planet.frame, level.planet.x, level.planet.y, level.planet.scale, level.planet.speed, level.planet.stopAt);
     }

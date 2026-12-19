@@ -1,16 +1,12 @@
 // The credits that scroll up after you beat the game. Edit this list to change the names and roles.
 //   {title: 'TEXT'}  big title      {head: 'TEXT'}  gold heading      {text: 'TEXT'}  normal line
-//   {gap: 40}        empty space    {img: 'portrait_baus'}  a picture   {planet: 9}  a planet from planets.png
+//   {gap: 40}        empty space    {img: 'portrait_baus'}  a picture   {duo: 'key', names: [[text, x], ...]}  one picture with names under it   {planet: 9}  a planet from planets.png
 var CREDITS = [
   { title: "BAUS & BINS" },
   { text: "THE JOURNEY TO EARTH 2.0" },
   { gap: 70 },
   { head: "STARRING" },
-  { img: "portrait_baus" },
-  { text: "BAUS" },
-  { gap: 20 },
-  { img: "portrait_bin" },
-  { text: "BINS" },
+  { duo: "credits_duo", names: [["BINS", -86], ["BAUS", 80]] },          // the two of them side by side, a name under each (x is from the middle)
   { gap: 60 },
   { head: "STORY" },
   { text: "THE LAST SCIENTISTS TO LEAVE EARTH" },

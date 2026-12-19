@@ -31,6 +31,7 @@ class TitleScene extends Phaser.Scene{
         var play = uiButton(this, cx, H * 0.49, 330, 72, "PLAY", () => this.startGame(), {textScale: 2.4, onHover: () => this.select(0)});
         var ex   = uiButton(this, cx, H * 0.635, 330, 72, "EXPLORER MODE", () => this.startExplorer(), {textScale: 2.1, onHover: () => this.select(1)});
         var opt  = uiButton(this, cx, H * 0.77, 330, 56, "OPTIONS", () => this.openOptions(), {textScale: 1.9, onHover: () => this.select(2)});
+        this.createDifficulty(cx, H);
         this.input.keyboard.on('keydown-E', () => this.startExplorer());
         this.input.keyboard.on('keydown-O', () => this.openOptions());
 
@@ -66,7 +67,7 @@ class TitleScene extends Phaser.Scene{
         this.rightArrow = this.add.bitmapText(0, 0, "pixelFont", "<", 16).setOrigin(0.5).setScale(3.5).setTint(0xf1c40f);
         this.select(0, true);
         if(!IS_TOUCH)
-            this.add.bitmapText(cx, H * 0.865, "pixelFont", this.done ? "UP / DOWN + ENTER      E = EXPLORER" : "FINISH THE STORY TO UNLOCK EXPLORER", 16).setOrigin(0.5, 0).setScale(1).setAlpha(0.6);
+            this.add.bitmapText(cx, H * 0.865, "pixelFont", this.done ? "UP / DOWN + ENTER   LEFT / RIGHT = DIFFICULTY   E = EXPLORER" : "FINISH THE STORY TO UNLOCK EXPLORER", 16).setOrigin(0.5, 0).setScale(1).setAlpha(0.6);
 
         var kb = this.input.keyboard;
         kb.on('keydown-UP',   () => this.select(this.selected - 1));
@@ -75,6 +76,33 @@ class TitleScene extends Phaser.Scene{
         kb.on('keydown-S',    () => this.select(this.selected + 1));
         kb.on('keydown-ENTER', () => this.menu[this.selected].action());
         kb.on('keydown-SPACE', () => this.menu[this.selected].action());
+    }
+
+    // EASY / MEDIUM / HARD for the story, just above PLAY (LEFT / RIGHT also change it)
+    createDifficulty(cx, H){
+        var y = H * 0.372, bw = 112, gap = 8, x0 = cx - (3 * bw + 2 * gap) / 2 + bw / 2;
+        this.diffBtns = DIFFICULTY_ORDER.map((key, i) => {
+            var d = DIFFICULTIES[key];
+            var b = uiButton(this, x0 + i * (bw + gap), y, bw, 38, d.name, () => this.setDifficulty(key), {textScale: 1.2});
+            return b;
+        });
+        this.diffTip = this.add.bitmapText(cx, y - 24, "pixelFont", "", 16).setOrigin(0.5, 1).setScale(0.8).setAlpha(0.9);
+        this.setDifficulty(difficultyKey(), true);
+        var step = d => { var i = DIFFICULTY_ORDER.indexOf(difficultyKey()) + d; if(i >= 0 && i < 3) this.setDifficulty(DIFFICULTY_ORDER[i]); };
+        this.input.keyboard.on('keydown-LEFT', () => step(-1));
+        this.input.keyboard.on('keydown-RIGHT', () => step(1));
+    }
+
+    setDifficulty(key, silent){
+        SAVE.data.difficulty = key;
+        DIFFICULTY_ORDER.forEach((k, i) => {
+            var b = this.diffBtns[i], d = DIFFICULTIES[k], on = k === key;
+            b.setSelected(on);
+            b.text.setTint(on ? d.color : 0x2a2a2a);              // the chosen one is lit in its own colour (green, yellow, red)
+        });
+        var d = DIFFICULTIES[key];
+        this.diffTip.setText(d.tip).setTint(d.color);
+        if(!silent){ playSfx(this.selectionSound, 0.15, 0, 1.6); SAVE.write(); }
     }
 
     // move the little arrows next to the chosen button and light it up

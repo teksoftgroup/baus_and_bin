@@ -18,7 +18,8 @@ class BadgesScene extends Phaser.Scene{
         this.add.bitmapText(W / 2, 12, "pixelFont", "BADGES", 16).setOrigin(0.5, 0).setScale(3).setTint(0xf1c40f);
         this.add.bitmapText(W / 2, 52, "pixelFont", Badges.count() + " OF " + BADGES.length + " EARNED", 16).setOrigin(0.5, 0).setScale(1);
 
-        var cols = 6, tw = 76, gap = 8, gx = 32, gy = 84, rows = Math.ceil(BADGES.length / cols);
+        var cols = 6, gap = 8, gx = 32, gy = 84, rows = Math.ceil(BADGES.length / cols);
+        var tw = rows > 5 ? 64 : 76;                       // smaller tiles when there are many rows, so BACK never covers one
         this.tiles = [];
         // the first one you have not earned is selected
         this.selected = Math.max(0, BADGES.findIndex(b => !Badges.has(b.id)));
@@ -28,7 +29,7 @@ class BadgesScene extends Phaser.Scene{
             var g = this.add.graphics().setDepth(1);
             g.fillStyle(0x0b1230, 0.8).fillRoundedRect(x - tw / 2, y - tw / 2, tw, tw, 6);
             g.lineStyle(2, got ? BADGE_TIERS[b.tier].ring : 0x3a4468, 1).strokeRoundedRect(x - tw / 2, y - tw / 2, tw, tw, 6);
-            badgeMedal(this, x, y - 2, 26, b, got, 2);
+            badgeMedal(this, x, y - 2, Math.round(tw * 0.34), b, got, 2);
             var zone = this.add.zone(x - tw / 2, y - tw / 2, tw, tw).setOrigin(0, 0).setInteractive({useHandCursor: true});
             zone.on('pointerdown', () => { this.selected = i; this.drawDetail(); });
             this.tiles.push({x: x, y: y, w: tw, h: tw});

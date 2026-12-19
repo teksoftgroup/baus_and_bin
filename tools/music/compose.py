@@ -108,6 +108,8 @@ def voice(kind, midi, dur, g=1.0, **k):
         s = s * envelope(n, a=k.get('a', 0.02), rel=k.get('rel', 0.12))
     elif kind == 'soft':                  # airy flute-like sine/tri
         s = (osc('sin', f, n, vib=0.004, vrate=5) + 0.35 * osc('tri', f * 2, n)) * envelope(n, a=k.get('a', 0.12), rel=k.get('rel', 0.5))
+    elif kind == 'mellow':                # smooth, round and low: a sine with a faint second partial (no buzz, no breath)
+        s = filt(osc('sin', f, n, vib=0.003, vrate=4.5) + 0.14 * osc('sin', f * 2, n), k.get('lp', 650), 'low', 4) * envelope(n, a=k.get('a', 0.25), rel=k.get('rel', 0.7))
     elif kind == 'bell':
         s = fm(f, n, ratio=k.get('ratio', 3.5), index=k.get('index', 2.5), decay=k.get('fdecay', 5)) * envelope(n, a=0.002, rel=0.05, decay=k.get('decay', 0.9))
     elif kind == 'drop':                  # water drop: quick falling blip with a long tail

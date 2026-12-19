@@ -25,11 +25,15 @@ class LevelManager{
         scene.backdrop = new Backdrop(scene, this.def);
 
         // difficulty (grows with every stage, see STAGES in game/config/levels.js)
-        scene.speedMult = this.def.speedMult;
-        scene.hpBonus = this.def.hpBonus;
-        scene.countBonus = this.def.countBonus;
-        scene.bulletMult = this.def.bulletMult;
-        scene.shotDelayMult = this.def.shotDelayMult;
+        var df = difficultyNow();                              // EASY / MEDIUM / HARD (title screen)
+        scene.difficulty = difficultyKey();
+        scene.speedMult = this.def.speedMult * df.speed;
+        scene.hpBonus = Math.max(0, this.def.hpBonus + df.hp);
+        scene.countBonus = Math.max(0, this.def.countBonus + df.count);
+        scene.bulletMult = this.def.bulletMult * df.bullet;
+        scene.shotDelayMult = this.def.shotDelayMult * df.delay;
+        scene.bossHpMult = df.boss;
+        scene.coinMult = df.coins;
         scene.livesLostThisLevel = 0;
         if(scene.ship) scene.ship.setAlpha(1);
         if(scene.powerups) scene.powerups.driftSpeed = 90;
@@ -125,6 +129,7 @@ class LevelManager{
         // star rating: 3 stars if you never lost a life in this level
         var lost = scene.livesLostThisLevel, stars = lost === 0 ? 3 : (lost === 1 ? 2 : 1);
         SAVE.data.stars[this.index] = Math.max(SAVE.data.stars[this.index] || 0, stars);
+        if(scene.difficulty === 'hard') SAVE.data.hardStars[this.index] = Math.max(SAVE.data.hardStars[this.index] || 0, stars);       // for the hard-only badges
         if(d.boss) SAVE.data.stagesUnlocked = Math.max(SAVE.data.stagesUnlocked, Math.min(d.stageIndex + 1, STAGES.length - 1));
         SAVE.write();
 

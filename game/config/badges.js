@@ -21,6 +21,14 @@ function badgeStageDone(d, si){
     return true;
 }
 
+function badgeHardCleared(d){ var n = 0; for(var i = 0; i < LEVELS.length; i++) if((d.hardStars[i] | 0) > 0) n++; return n; }
+function badgeHardPerfect(d){ var n = 0; for(var i = 0; i < LEVELS.length; i++) if((d.hardStars[i] | 0) >= 3) n++; return n; }
+function badgeHardStageDone(d, si){
+    var from = STAGE_START[si], to = si + 1 < STAGE_START.length ? STAGE_START[si + 1] : LEVELS.length;
+    for(var i = from; i < to; i++) if(!((d.hardStars[i] | 0) > 0)) return false;
+    return true;
+}
+
 var BADGES = [
     // ----- the story -----
     {id: 'first_light', name: 'FIRST LIGHT',    desc: 'CLEAR YOUR FIRST LEVEL',             tier: 'bronze', g: '1',   test: d => badgeCleared(d) >= 1},
@@ -36,6 +44,12 @@ var BADGES = [
     {id: 'kills_100',   name: 'ROOKIE GUNNER',  desc: 'DEFEAT 100 ENEMIES',                 tier: 'bronze', g: '100', test: d => d.kills >= 100,  prog: d => [d.kills, 100]},
     {id: 'kills_500',   name: 'ACE PILOT',      desc: 'DEFEAT 500 ENEMIES',                 tier: 'silver', g: '500', test: d => d.kills >= 500,  prog: d => [d.kills, 500]},
     {id: 'kills_2000',  name: 'LIVING LEGEND',  desc: 'DEFEAT 2000 ENEMIES',                tier: 'gold',   g: '2K',  test: d => d.kills >= 2000, prog: d => [d.kills, 2000]},
+
+    // ----- HARD mode only (these count the levels cleared while the difficulty was HARD) -----
+    {id: 'hard_1',      name: 'CHALLENGER',     desc: 'CLEAR A LEVEL ON HARD',              tier: 'bronze', g: 'H',   test: d => badgeHardCleared(d) >= 1},
+    {id: 'hard_stage',  name: 'IRON PILOT',     desc: 'CLEAR A WHOLE STAGE ON HARD',        tier: 'silver', g: 'H3',  test: d => STAGES.some((s, si) => badgeHardStageDone(d, si))},
+    {id: 'hard_stars',  name: 'ACE ON HARD',    desc: 'EARN 3 STARS ON 5 LEVELS ON HARD',   tier: 'gold',   icon: 'star', test: d => badgeHardPerfect(d) >= 5, prog: d => [badgeHardPerfect(d), 5]},
+    {id: 'hard_home',   name: 'HOME THE HARD WAY', desc: 'BEAT THE FINAL BOSS ON HARD',     tier: 'platinum', g: 'H15', test: d => (d.hardStars[LEVELS.length - 1] | 0) > 0},
 
     // ----- Explorer -----
     {id: 'ly_5',        name: 'FIRST VOYAGE',   desc: 'FLY 5 LIGHT YEARS IN EXPLORER',      tier: 'bronze', g: '5',   test: d => d.explorer.best >= 5,   prog: d => [Math.floor(d.explorer.best), 5]},
