@@ -70,7 +70,7 @@ function uiButton(scene, x, y, w, h, label, onClick, opts){
     var sub = null;
     if(opts.sub) sub = scene.add.bitmapText(x, y + h * 0.26, 'pixelFont', opts.sub, 16).setOrigin(0.5).setScale(opts.subScale || 0.8).setTint(P.text).setAlpha(0.85).setDepth(img.depth + 2);
 
-    var b = {img: img, text: text, w: w, h: h, state: 'normal', selected: false, enabled: true};
+    var b = {img: img, text: text, shadow: shadow, w: w, h: h, state: 'normal', selected: false, enabled: true};
     var all = () => [img, shadow, text, sub].filter(Boolean);
     b.setState = st => {
         b.state = st;

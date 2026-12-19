@@ -89,6 +89,7 @@ class GameScene extends Phaser.Scene{
         var wanted = parseInt(new URLSearchParams(window.location.search).get('level'), 10);
         var startIndex = this.startIndex !== null ? this.startIndex : Phaser.Math.Clamp((wanted || 1) - 1, 0, LEVELS.length - 1);
         this.levels = this.explorer ? new ExplorerManager(this) : new LevelManager(this, startIndex);
+        if(IS_TOUCH && !this.explorer && this.levels.index === 0 && !this.replayOnly) this.showTouchGuide();          // level 1-1 on a phone: show how to play
 
         //when player bullets hit the enemy
         this.physics.add.overlap(this.projectiles, this.enemies, this.hitEnemy,
@@ -238,6 +239,48 @@ class GameScene extends Phaser.Scene{
         };
         this.input.on('pointerup', release);
         this.input.on('pointerupoutside', release);
+    }
+
+    // Level 1-1 on a touch screen: a ghost joystick shows how to steer (a thumb slides around the ring, arrows light up for each direction)
+    // and an arrow points at the fire strip. The ghost stick shows every time for a few seconds; the arrows and words only the very first time.
+    showTouchGuide(){
+        var t = this.touch, first = !SAVE.data.touchTutorial, R = TOUCH.radius * 1.15, cx = 150, cy = config.height * 0.62;
+        var g = this.add.graphics().setDepth(29), objs = [g];
+        var steer = this.add.bitmapText(cx, cy + R + 62, "pixelFont", "DRAG TO STEER", 16).setOrigin(0.5).setScale(1.6).setDepth(30).setTint(0x7fe0ff);
+        var fireTxt = this.add.bitmapText(t.zoneX - 18, t.fireY + 60, "pixelFont", "HOLD TO FIRE", 16).setOrigin(1, 0.5).setScale(1.6).setDepth(30).setTint(0xf1c40f);
+        if(first){ objs.push(steer, fireTxt); } else { steer.destroy(); fireTxt.destroy(); }
+        var dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]], tri = (x, y, dx, dy, s) => g.fillTriangle(x + dx * s, y + dy * s, x - dy * s * 0.8 - dx * s * 0.2, y + dx * s * 0.8 - dy * s * 0.2, x + dy * s * 0.8 - dx * s * 0.2, y - dx * s * 0.8 - dy * s * 0.2);
+        var live = true, born = this.time.now, life = first ? 9000 : 4500;
+        var fireArrowDone = false;
+        var draw = (v) => {
+            g.clear();
+            if(!live) return;
+            var ph = Math.floor(v * 4) % 4, f = v * 4 - Math.floor(v * 4), k = Math.sin(Math.min(1, f * 1.15) * Math.PI);      // out and back
+            g.lineStyle(4, 0xffffff, 0.55).strokeCircle(cx, cy, TOUCH.radius);
+            g.lineStyle(2, 0xffffff, 0.25).strokeCircle(cx, cy, R + 4);
+            var tx = cx + dirs[ph][0] * TOUCH.radius * 0.85 * k, ty = cy + dirs[ph][1] * TOUCH.radius * 0.85 * k;
+            g.fillStyle(0xffffff, 0.75).fillCircle(tx, ty, 22);
+            if(first){
+                for(var i = 0; i < 4; i++){
+                    var on = i === ph, d = dirs[i], dist = R + 30 + (on ? 6 * k : 0);
+                    g.fillStyle(on ? 0xf1c40f : 0xffffff, on ? 0.95 : 0.35);
+                    tri(cx + d[0] * dist, cy + d[1] * dist, d[0], d[1], 16);
+                }
+                // an arrow bouncing toward the fire strip
+                var bx = t.zoneX - 34 - 8 * Math.abs(Math.sin(this.time.now / 260)), by = t.fireY;
+                g.fillStyle(0xf1c40f, 0.95); tri(bx, by, 1, 0, 20);
+                g.fillRect(bx - 34, by - 5, 26, 10);
+            }
+        };
+        var ctr = this.tweens.addCounter({from: 0, to: 1, duration: 4800, repeat: -1, onUpdate: tw => draw(tw.getValue())});
+        var stop = () => {
+            if(!live) return;
+            live = false; ctr.stop(); g.clear();
+            this.tweens.add({targets: objs.slice(1), alpha: 0, duration: 400, onComplete: () => objs.forEach(o => o.destroy())});
+        };
+        // it ends when you start steering (after a moment, so it can be read), or after a few seconds
+        this.time.addEvent({delay: 120, loop: true, callback: ev => { if(live && ((t.stickId !== null && this.time.now - born > 1500) || this.time.now - born > life)){ stop(); ev.remove(false); SAVE.data.touchTutorial = true; SAVE.write(); } }});
+        if(first){ SAVE.data.touchTutorial = true; SAVE.write(); }      // (it only teaches the first time)
     }
 
     drawTouch(p){

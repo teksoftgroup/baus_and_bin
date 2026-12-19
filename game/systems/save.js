@@ -16,6 +16,7 @@ var SAVE = {
         return {coins: 0, highScore: 0, kills: 0, pilot: 'baus', musicVolume: 0.6, sfxVolume: 0.8,
                 stagesUnlocked: 0,      // highest stage you can start from (0 = stage 1)
                 introSeen: false,
+                touchTutorial: false,   // the steering / firing guide on the first level of a phone or tablet has been shown
                 difficulty: 'medium',   // easy, medium or hard (game/config/difficulty.js)
                 hardStars: {},          // level index -> best stars earned on HARD (for the hard-only badges)
                 badges: {},             // badge id -> when it was earned (see game/config/badges.js)
@@ -36,6 +37,7 @@ var SAVE = {
                 if(PILOTS[saved.pilot]) d.pilot = saved.pilot;
                 d.stagesUnlocked = Math.min(Math.max(saved.stagesUnlocked | 0, 0), STAGES.length - 1);
                 d.introSeen = !!saved.introSeen;
+                d.touchTutorial = !!saved.touchTutorial;
                 if(DIFFICULTIES[saved.difficulty]) d.difficulty = saved.difficulty;
                 if(saved.hardStars && typeof saved.hardStars === 'object') for(var h in saved.hardStars) d.hardStars[h] = Math.min(3, Math.max(0, saved.hardStars[h] | 0));
                 if(saved.badges && typeof saved.badges === 'object') BADGES.forEach(b => { if(+saved.badges[b.id] > 0) d.badges[b.id] = +saved.badges[b.id]; });

@@ -29,8 +29,8 @@ class BootScene extends Phaser.Scene{
         this.load.image('option-button-yellow', 'assets/images/options-button.png');
         this.load.spritesheet('planets', 'assets/sprites/planets.png', {frameWidth: 96, frameHeight: 96});
         for(var b = 0; b < 10; b++) this.load.image('space_bg_' + b, 'assets/images/Space_Background_' + b + '.png');     // tileable 200x200 backgrounds
-        this.load.image('top_platform', 'assets/images/top_platform.png');
-        this.load.image('bottom_platform', 'assets/images/bottom_platform.png');
+        this.load.image('top_platform', 'assets/images/top_platform.png?v=20261218f');
+        this.load.image('bottom_platform', 'assets/images/bottom_platform.png?v=20261218f');
         this.load.image('main-title', 'assets/images/main-title.png');
     }
 

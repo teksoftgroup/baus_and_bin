@@ -98,7 +98,8 @@ class TitleScene extends Phaser.Scene{
         DIFFICULTY_ORDER.forEach((k, i) => {
             var b = this.diffBtns[i], d = DIFFICULTIES[k], on = k === key;
             b.setSelected(on);
-            b.text.setTint(on ? d.color : 0x2a2a2a);              // the chosen one is lit in its own colour (green, yellow, red)
+            b.text.setTint(on ? d.dark : 0x2a2a2a);               // the chosen one is lit in its own (deeper) colour: green, gold, red
+            b.shadow.setVisible(!on);                              // and it loses the light drop shadow, which made it hard to read
         });
         var d = DIFFICULTIES[key];
         this.diffTip.setText(d.tip).setTint(d.color);
