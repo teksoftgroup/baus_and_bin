@@ -15,6 +15,6 @@ function playLoadingMusic(scene){
 
 function applyMusicVolume(soundManager){
     soundManager.sounds.forEach(s => {
-        if(s.key === 'main_song' || s.key === 'title_song' || s.key === 'loading_song') s.setVolume(SAVE.data.musicVolume);
+        if(/^(main|title|loading|stage\d)_song$/.test(s.key)) s.setVolume(SAVE.data.musicVolume);
     });
 }

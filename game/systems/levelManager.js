@@ -16,6 +16,7 @@ class LevelManager{
         this.bossSpawned = false;
         this.mineTimer = 0;
         this.state = 'intro';
+        if(scene.playStageMusic) scene.playStageMusic(this.def.stageIndex);
 
         if(scene.cave) scene.cave.destroy();
         scene.cave = this.def.cave ? new Cave(scene, this.def.cave) : null;
@@ -173,10 +174,8 @@ class LevelManager{
         var scene = this.scene, n = 3;
         var show = () => {
             if(n === 0){ scene.startHyperdrive(then); return; }
-            var t = scene.add.bitmapText(config.width / 2, config.height * 0.42, "pixelFont", "" + n, 16)
-                .setOrigin(0.5).setScale(10).setDepth(20).setTint(0xf1c40f);
+            Neon.pop(scene, "" + n, 780);                                  // same bright style as the 67! flash
             playSfx(scene.beepSound, 0.7, 0, n === 1 ? 1.25 : 1);
-            scene.tweens.add({targets: t, scale: 4, alpha: 0, duration: 900, onComplete: () => t.destroy()});
             n--;
             scene.time.delayedCall(1000, show);
         };

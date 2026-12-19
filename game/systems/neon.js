@@ -85,20 +85,26 @@ var Neon = {
 
     flash67(scene){
         if(scene.show67) return;                                           // one at a time
-        var W = config.width, H = config.height, objs = [];
         scene.show67 = true;
+        this.pop(scene, "67!", 800, () => { scene.show67 = false; });
+        if(scene.upgradeSound) playSfx(scene.upgradeSound, 0.6, 0, 1.4);
+    },
+
+    // big bright text in the middle of the screen (yellow, purple shadow, pink glow): pops in, wiggles, then fades out
+    // used for the 67! flash and the countdown to the hyperdrive
+    pop(scene, text, hold, done){
+        var W = config.width, H = config.height, objs = [];
         var mk = (dx, dy, tint, blend) => {
-            var t = scene.add.bitmapText(W / 2 + dx, H * 0.42 + dy, "pixelFont", "67!", 16).setOrigin(0.5).setScale(11).setDepth(30).setTint(tint);
+            var t = scene.add.bitmapText(W / 2 + dx, H * 0.42 + dy, "pixelFont", text, 16).setOrigin(0.5).setScale(11).setDepth(30).setTint(tint);
             if(blend) t.setBlendMode(blend);
             objs.push(t); return t;
         };
         mk(7, 7, 0x4a0066);                                                // dark purple shadow
         mk(0, 0, 0xff2fd2, Phaser.BlendModes.ADD).setAlpha(0.55).setScale(12.5);          // pink glow
-        var main = mk(0, 0, 0xffee33);                                     // the bright yellow number
+        var main = mk(0, 0, 0xffee33);                                     // the bright yellow text
         objs.forEach(o => o.setAlpha(o === objs[1] ? 0.55 : 1));
         objs.forEach(o => { var s = o.scale; o.setScale(s * 0.3); scene.tweens.add({targets: o, scale: s, duration: 220, ease: 'Back.easeOut'}); });
-        scene.tweens.add({targets: main, angle: {from: -4, to: 4}, duration: 120, yoyo: true, repeat: 3});
-        scene.tweens.add({targets: objs, alpha: 0, delay: 800, duration: 200, onComplete: () => { objs.forEach(o => o.destroy()); scene.show67 = false; }});
-        if(scene.upgradeSound) playSfx(scene.upgradeSound, 0.6, 0, 1.4);
+        scene.tweens.add({targets: main, angle: {from: -4, to: 4}, duration: 120, yoyo: true, repeat: Math.max(1, Math.round(hold / 240) - 1)});
+        scene.tweens.add({targets: objs, alpha: 0, delay: hold, duration: 200, onComplete: () => { objs.forEach(o => o.destroy()); if(done) done(); }});
     }
 };

@@ -72,9 +72,9 @@ class GameScene extends Phaser.Scene{
         this.bigShotSound = this.sound.add("big-shot-sound");
         this.hurtSound = this.sound.add("hurt-sound");
         this.upgradeSound = this.sound.add("upgrade-sound");
-        this.mainSound  = this.sound.add("main_song");
-        this.mainSound.play({loop: true, volume: SAVE.data.musicVolume});
-        this.events.once('shutdown', () => this.mainSound.stop());
+        this.mainSound = null;
+        if(this.explorer) this.playStageMusic(0);          // story mode: the level manager picks the song of the stage
+        this.events.once('shutdown', () => { if(this.mainSound) this.mainSound.stop(); });
 
         this.setupKeyboard();
         this.setupHud();
@@ -148,6 +148,16 @@ class GameScene extends Phaser.Scene{
         this.input.keyboard.on('keydown-F', () => this.scale.toggleFullscreen());
         this.setupTouch();
         this.spacebar = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    }
+
+    // each story stage has its own song (stage 1 is the main track); a new level in the same stage keeps playing
+    playStageMusic(stageIndex){
+        var key = stageIndex > 0 ? 'stage' + (stageIndex + 1) + '_song' : 'main_song';
+        if(!this.cache.audio.exists(key)) key = 'main_song';
+        if(this.mainSound && this.mainSound.key === key && this.mainSound.isPlaying) return;
+        if(this.mainSound) this.mainSound.stop();
+        this.mainSound = this.sound.add(key);
+        this.mainSound.play({loop: true, volume: SAVE.data.musicVolume});
     }
 
     // M: pause and look at the journey map (story mode); from there you can go back to an earlier level

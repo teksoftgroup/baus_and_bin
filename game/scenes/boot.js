@@ -71,6 +71,11 @@ class BootScene extends Phaser.Scene{
 
     loadAudio(){
         this.load.audio('main_song', ['assets/audio/main_track.ogg', 'assets/audio/main_track.mp3']);
+        // one song per story stage (stage 1 uses the main track)
+        this.load.audio('stage2_song', ['assets/audio/stage2_asteroid.ogg', 'assets/audio/stage2_asteroid.mp3']);
+        this.load.audio('stage3_song', ['assets/audio/stage3_caves.ogg', 'assets/audio/stage3_caves.mp3']);
+        this.load.audio('stage4_song', ['assets/audio/stage4_fleet.ogg', 'assets/audio/stage4_fleet.mp3']);
+        this.load.audio('stage5_song', ['assets/audio/stage5_final.ogg', 'assets/audio/stage5_final.mp3']);
         this.load.audio('loading_song', 'assets/audio/loading.wav');      // plays on the Choose Your Pilot screen
         this.load.audio('title_song', ['assets/audio/main-title.ogg', 'assets/audio/main-title.mp3']);
         this.load.audio('selection_sound', ['assets/audio/selection-sound.ogg', 'assets/audio/selection-sound.mp3']);
