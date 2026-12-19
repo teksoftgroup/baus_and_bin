@@ -826,8 +826,33 @@ class ExplorerManager extends LevelManager{
         scene.tweens.add({targets: [t1, t2, t3], alpha: 0, delay: 2400, duration: 700, onComplete: () => { t1.destroy(); t2.destroy(); t3.destroy(); }});
         // the planet glows briefly
         scene.tweens.add({targets: p.img, scale: p.img.scale * 1.08, duration: 300, yoyo: true});
-        // some planets show signs of life: you may land (a prompt you can ignore)
-        if(info.life) scene.time.delayedCall(3300, () => this.offerLanding(p));
+        // then a spinner checks the planet for life, so you know whether landing is possible; a planet with life offers it
+        scene.time.delayedCall(700, () => this.lifeCheck(p));
+        if(info.life) scene.time.delayedCall(3500, () => this.offerLanding(p));
+    }
+
+    // "CHECKING FOR LIFE" with a spinning ring, about 1.8 s, then the answer
+    lifeCheck(p){
+        var scene = this.scene, W = config.width, y = 244;
+        if(scene.gameEnded || this.state !== 'playing') return;
+        var label = scene.add.bitmapText(0, y, "pixelFont", "CHECKING FOR LIFE", 16).setOrigin(0, 0.5).setScale(1.5).setDepth(20).setTint(0xcfe8ff);
+        var ring = scene.add.graphics().setDepth(20);
+        var w0 = label.displayWidth, cx = W / 2 - (w0 + 30) / 2 + 11, dots = 0;      // spinner on the left, text next to it
+        label.x = cx + 24;
+        var tw = scene.tweens.addCounter({from: 0, to: 1, duration: 1800, onUpdate: t => {
+            var v = t.getValue(), a = v * Math.PI * 2 * 3;                     // three turns
+            ring.clear().lineStyle(4, 0x7fe0ff, 0.25).strokeCircle(cx, y, 11);
+            ring.lineStyle(4, 0x7fe0ff, 1).beginPath().arc(cx, y, 11, a, a + Math.PI * 1.2, false).strokePath();
+            var d = Math.floor(v * 9) % 4;
+            if(d !== dots){ dots = d; label.setText("CHECKING FOR LIFE" + ".".repeat(d)); }
+        }, onComplete: () => {
+            ring.destroy();
+            var life = !!p.info.life;
+            label.setText(life ? "SIGNS OF LIFE!" : "NO LIFE HERE").setTint(life ? 0x58d68d : 0xe67e7e).setScale(life ? 2 : 1.6).setOrigin(0.5).x = W / 2;
+            playSfx(life ? scene.chargeReadySound : scene.beepSound, 0.6, 0, life ? 1.1 : 0.7);
+            if(life) scene.tweens.add({targets: label, scale: 2.3, duration: 160, yoyo: true});
+            scene.tweens.add({targets: label, alpha: 0, delay: 1300, duration: 400, onComplete: () => label.destroy()});
+        }});
     }
 
     // called when the run ends (game over): saves records, returns what to show on the result screen

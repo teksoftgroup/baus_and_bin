@@ -91,6 +91,7 @@ class BootScene extends Phaser.Scene{
         this.load.audio('charge-sound', 'assets/audio/charge.wav');
         this.load.audio('charge-ready-sound', 'assets/audio/charge_ready.wav');
         this.load.audio('big-shot-sound', 'assets/audio/big_shot.wav');
+        this.load.audio('gameover-sound', ['assets/audio/game_over.ogg', 'assets/audio/game_over.mp3']);
         this.load.audio('upgrade-sound', 'assets/audio/upgrade.wav');
     }
 

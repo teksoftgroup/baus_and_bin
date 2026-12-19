@@ -564,9 +564,13 @@ class GameScene extends Phaser.Scene{
         if(this.powerups.absorbHit())
             return;
 
-        new Explosion(this, this.ship.x, this.ship.y);
-        playSfx(this.hurtSound, 0.8);
-        this.cameras.main.shake(300, 0.012);
+        var lastLife = this.lives <= 1;
+        if(lastLife) this.breakUpShip();                      // the last life: the rocket falls apart
+        else{
+            new Explosion(this, this.ship.x, this.ship.y);
+            playSfx(this.hurtSound, 0.8);
+            this.cameras.main.shake(300, 0.012);
+        }
         this.stopLaser();
         this.ship.disableBody(true,true);
         this.enemyBullets.clear(true, true);                 // nothing already in the air can hit you on the way back
@@ -719,10 +723,34 @@ class GameScene extends Phaser.Scene{
         this.scene.start("creditsscene", {score: this.score});
     }
 
+    // the rocket breaks into pieces that tumble and fall, with fires along the way (the ship itself is hidden right after)
+    breakUpShip(){
+        var ship = this.ship, k = settings.shipScale, fw = ship.frame.width, fh = ship.frame.height, key = ship.texture.key, fr = ship.frame.name;
+        var cols = 4, rows = 2, cw = fw / cols, ch = fh / rows;
+        var puff = (x, y, sc) => { var e = new Explosion(this, x, y, sc); e.once('animationcomplete', () => e.destroy()); };
+        for(var r = 0; r < rows; r++) for(var c = 0; c < cols; c++){
+            var cx = (c + 0.5) * cw, cy = (r + 0.5) * ch;
+            var piece = this.add.sprite(ship.x + (cx - fw / 2) * k, ship.y + (cy - fh / 2) * k, key, fr).setOrigin(cx / fw, cy / fh).setScale(k).setDepth(3).setTint(0xbbbbbb);
+            piece.setCrop(c * cw, r * ch, cw, ch);
+            var dx = (c - (cols - 1) / 2) * 60 + Phaser.Math.Between(-30, 30);
+            this.tweens.add({targets: piece, x: piece.x + dx - 40, y: piece.y + Phaser.Math.Between(260, 420), angle: Phaser.Math.Between(-420, 420),
+                duration: Phaser.Math.Between(1500, 2100), ease: 'Quad.easeIn', onComplete: () => piece.destroy()});
+            this.tweens.add({targets: piece, alpha: 0, delay: 1100, duration: 700});
+            this.tweens.addCounter({from: 0, to: 1, duration: 1400, onUpdate: tw => {            // little fires follow the pieces down
+                if(piece.active && Math.random() < 0.07) puff(piece.x, piece.y, 0.25 + Math.random() * 0.2);
+            }});
+        }
+        for(var i = 0; i < 5; i++) this.time.delayedCall(i * 140, () => puff(ship.x + Phaser.Math.Between(-60, 60), ship.y + Phaser.Math.Between(-18, 18), 0.8 + Math.random() * 0.5));
+        playSfx(this.hurtSound, 1);
+        this.cameras.main.shake(700, 0.02);
+    }
+
     gameOver(){
         this.gameEnded = true;
         SAVE.write();
-        this.time.delayedCall(1500, () => {
+        if(this.mainSound){ var m = this.mainSound; this.tweens.add({targets: m, volume: 0, duration: 900, onComplete: () => m.stop()}); }      // the music fades out
+        this.time.delayedCall(500, () => { try{ playSfx(this.sound.add('gameover-sound'), 0.9); }catch(e){} });
+        this.time.delayedCall(2600, () => {
             this.scene.start("gameoverscene", {score: this.score, explorer: this.explorer ? this.levels.finish() : null});
         });
     }
